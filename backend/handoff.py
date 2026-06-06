@@ -96,8 +96,8 @@ async def build_handoff_markdown() -> str:
     md = f"""# 🛟 HANDOFF — Energy Project Design Services
 **Snapshot generated:** {now}
 **Source repo:** {repo_url} (branch `{branch}`)
-**Preview (current Emergent session):** https://template-stamp-hub.preview.emergentagent.com
-**Production target:** https://energy-project-design-services.onrender.com
+**Preview (current Emergent session):** https://design-energy.emergent.host
+**Production target:** https://design-energy.emergent.host
 
 ---
 
@@ -164,7 +164,7 @@ Detalii unde obții fiecare cheie sunt în `backend/.env.example`.
 1. `render.yaml` e deja în rădăcina repo-ului — auto-detectat de Render.
 2. Conectează repo-ul în [Render dashboard](https://dashboard.render.com/select-repo).
 3. Setezi secretele în Render UI (env vars).
-4. URL public: `https://energy-project-design-services.onrender.com`
+4. URL public: `https://design-energy.emergent.host`
 
 ## 🤖 Developer prompt → GitHub auto-push
 

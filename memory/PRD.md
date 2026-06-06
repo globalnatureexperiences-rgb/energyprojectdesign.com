@@ -127,3 +127,49 @@ B2B SaaS for Romanian engineering documentation, starting with **gas naturale** 
 - 67/67 backend pytest pass (din PRD anterior) — n-am rulat suita completă în această sesiune
 - Manual smoke-test: register, login, /auth/me, /industries (8 active), /plans (9 EUR), /certifications POST + verify public — toate OK
 - Frontend: landing, login flow, dashboard developer, /verify/:hash (both AUTENTIC + NEGĂSITĂ states) — toate OK vizual
+
+
+## V4.10 — Cadru legal exhaustiv Branșamente + QR public (2026-06-06, continuare)
+**Sesiune după preluare — user a cerut explicit (citat parafrazat): "Proiectarea completa a paginii de bransamente. ar fi genial ca acest cod qr sa fie disponibil pe orice document pentru a putea avea acces la el din platforma sau link unic.":**
+
+- ✅ **Pagina exhaustivă `/gaze/bransamente`** (P1 nouă — cadru legal complet pilot):
+  * Backend `models.GasConnectionDetailsIn` — **93 câmpuri în 9 secțiuni** mapate 1:1 pe formularele oficiale ANRE/OSD:
+    - Solicitant (16) · Imobil (16) · Consum (11) · Tehnic branșament (10) · VGD (7) · RTE (7) · OSD (7) · Contracte (8) · Documente (11)
+  * Validatori CNP/CUI cu checksum corect ANAF (`validators_ro.py` + `POST /api/validate/ro`)
+  * Endpoint `GET/PUT /api/project/gas-connection` cu completion per secțiune + global
+  * Frontend cu accordion, select-uri populate cu valori reale (DN 20-110, contoare G-1.6 până la G-25, OSD-uri reale, categorii VGD/RTE)
+  * Live-validare CNP/CUI on blur cu feedback vizual (border verde/roșu)
+  * Sidebar: link nou „Branșamente gaze (complet)" sub Operațional
+
+- ✅ **QR Code public PE TOATE documentele generate** (P2 din backlog V4.9 → finalizat):
+  * Bibliotecă `qrcode[pil]` 8.2 instalată
+  * `qr_generator.py` — helper cu `build_verify_url` și `generate_verify_qr`
+  * `docx_processor.append_verification_qr` — adaugă la final document un block centrat: titlu „VERIFICARE PUBLICĂ", QR centrat, URL text, hash SHA-256 mono-font
+  * `pdf_export` — secțiune dedicată la finalul PDF-ului cu QR + explicație + URL + hash
+  * `/documents/generate` auto-creează cert intern + injectează QR în DOCX
+  * `/project/pdf` auto-creează cert + injectează QR în PDF
+  * QR-urile pointează spre **`https://design-energy.emergent.host/verify/{hash}`** (URL live)
+
+- ✅ **URL live actualizat în întregul proiect:**
+  * `backend/.env`: `FRONTEND_BASE_URL=https://design-energy.emergent.host`
+  * `qr_generator.py`: fallback live URL
+  * `handoff.py`: referințe site
+  * `test_credentials.md`: ambele URL-uri (preview + live)
+
+- ✅ Bump versiune `4.9` → `4.10` (root + version_status)
+- ✅ APPEND VISION_MANIFEST v1.6.0: cadru legal exhaustiv (pilot Branșamente) + v1.5.1 (domeniu gratuit cu „energyprojectdesign" — 5 opțiuni evaluate)
+
+## Backlog actualizat (post V4.10)
+- 🟢 PILOT DEMOSTRAT (Branșamente gaze): cadrul legal complet funcționează — replicabil
+- P1: Replicare cadru legal complet pe celelalte 7 industrii (33 subdomenii) — ~100h muncă
+- P1: Domeniu gratuit `.eu.org` aprobare (~7 zile, depinde de utilizator) sau Cloudflare Pages
+- P1: Stripe live key (depinde de utilizator)
+- P2: QR SVG vector în loc de PNG raster (mai mic în DOCX/PDF, scalabil)
+- P2: Team workspaces
+- P3: Encrypt qes_credentials la rest cu Fernet
+- P4+: i18n (vezi VISION_MANIFEST v1.5.0)
+
+## URLs live (V4.10)
+- **🚀 Live Emergent Host:** https://design-energy.emergent.host
+- **🛠 Preview Emergent dev:** https://dragos-energy-work.preview.emergentagent.com
+- GitHub repo (public): https://github.com/dragosserban95/Energy-Project-Design

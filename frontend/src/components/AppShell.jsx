@@ -15,6 +15,7 @@ const SECTIONS = [
       { to: '/dashboard', label: 'Panou principal', icon: LayoutDashboard, tid: 'nav-dashboard' },
       { to: '/proiecte', label: 'Proiecte', icon: FolderKanban, tid: 'nav-proiecte' },
       { to: '/proiect', label: 'Date proiect activ', icon: ClipboardList, tid: 'nav-proiect' },
+      { to: '/gaze/bransamente', label: 'Branșamente gaze (complet)', icon: Flame, tid: 'nav-gaze-bransamente' },
       { to: '/tehnice', label: 'Date tehnice', icon: Settings2, tid: 'nav-tehnice' },
       { to: '/calcul', label: 'Calcul inteligent', icon: Calculator, tid: 'nav-calcul' },
     ],

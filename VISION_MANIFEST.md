@@ -279,6 +279,59 @@ Versiune inițială
 ```javascript
 const visionProtectionSystem = {
   
+
+### v1.6.0 (2026-06-06 07:55 UTC) — V4.10: CADRU LEGAL EXHAUSTIV BRANȘAMENTE + QR PUBLIC (APPEND)
+**ADĂUGAT (la cererea utilizatorului — 2 sesiuni Emergent):**
+
+**Cerință strategică nouă:** Platforma trebuie să conțină **TOATE câmpurile legale și tehnice** care apar în formularele oficiale (ANRE, OSD, etc.) pentru fiecare subdomeniu de documentație. Utilizatorul introduce O SINGURĂ DATĂ datele pe site, iar platforma generează automat toate documentele oficiale (cerere racordare, memoriu tehnic, deviz, borderou) cu placeholder-ele rezolvate corect. Mapare 1:1 între câmpurile site-ului și placeholder-ele DOCX/PDF.
+
+**Implementat în V4.10 (pilot BRANȘAMENTE GAZE NATURALE):**
+- Backend: `models.GasConnectionDetailsIn` — **93 câmpuri** organizate în 9 secțiuni reale ANRE/OSD:
+  1. **Solicitant / beneficiar** (16 câmpuri): PF/PJ toggle, CNP/CUI cu validare ANAF, CI, reg. comerțului, reprezentant legal, contact, calitate față de imobil
+  2. **Imobil / loc consum** (16): adresă completă, cadastru, CF, suprafețe, destinație, regim înălțime
+  3. **Consum** (11): categorie, debit instalat, contor nominal, presiune, putere termică, nr. aragaze/centrale/boilere/șeminee/arzătoare
+  4. **Proiect tehnic** (10): punct racordare, lungime, diametru DN, material PE100/oțel/cupru, adâncime, PRM, contor G-x, traseu, lucrări artă
+  5. **VGD** (7): nume, atestat ANRE, categorie VGD I/II, valabilitate, dată verificare, status, observații
+  6. **RTE** (7): nume, autorizație PG.IA/IB/IIA/IIB, valabilitate, dată, status, observații
+  7. **OSD** (7): DELGAZ GRID / Distrigaz Sud Rețele / ENGIE / GMR / Premier, aviz tehnic, contract racordare, responsabil
+  8. **Contracte & autorizații ANRE** (8): contract proiectare, firmă proiectantă, atestat PG.A/B, firmă executantă, autorizație ED.IB/IT, autorizație construire
+  9. **Documente atașate** (11 bif): CI, extras CF, plan situație 1:500, plan încadrare, aviz OSD, schiță instalație, memoriu tehnic, calcule debit, borderou, autorizație
+- Endpoint-uri: `GET/PUT /api/project/gas-connection` cu calcul completare per secțiune + global
+- Frontend: pagină `/gaze/bransamente` cu UI accordion, live-validare CNP/CUI (algoritm ANAF), progress bar per secțiune
+- Validatori RO: `validate_cnp`, `validate_cui` (checksum complet) — endpoint public `POST /api/validate/ro`
+
+**QR CODE PUBLIC pe TOATE documentele generate:**
+- Bibliotecă: `qrcode[pil]` instalată
+- La generare DOCX (`/documents/generate`) și PDF (`/project/pdf`):
+  * Se auto-creează o certificare internă SHA-256
+  * Se generează QR cu URL `https://design-energy.emergent.host/verify/{hash}`
+  * Se injectează la final document (DOCX: paragraph centrat; PDF: secțiune dedicată cu QR + URL + hash)
+- Oricine scanează QR-ul cu telefonul ajunge la pagina publică de verificare → confirmare autenticitate
+
+**URL-uri active:**
+- Live (Emergent Host): **https://design-energy.emergent.host** ✅
+- Preview (Emergent dev): https://dragos-energy-work.preview.emergentagent.com
+
+**Restant pentru replicare la celelalte 7 industrii (electric, apă, civil, telecom, FV, construcții, feroviar):**
+- Aplicarea aceluiași model "cadru legal complet" pe fiecare subdomeniu activ
+- Estimare: ~2-4 ore per subdomeniu (model + endpoint + pagină frontend cu validări specifice)
+- Total 33 subdomenii rămase × 3h = ~100h muncă; prioritizare pe industrii cu cerere mare
+
+### v1.5.1 (2026-06-06 07:55 UTC) — DOMENIU GRATUIT cu "energyprojectdesign" (BACKLOG)
+**ADĂUGAT (la cererea utilizatorului, deoarece momentan nu are buget pentru `.com` plătit):**
+
+**Obiectiv:** site-ul să fie găsibil pe Google sub un URL care conține „energyprojectdesign", FĂRĂ să cumpere domeniu plătit.
+
+**Opțiuni gratuite identificate (în ordine recomandată):**
+1. **Cloudflare Pages** — `energyprojectdesign.pages.dev` (free, automatic SSL, conectare la GitHub). Doar frontend static, backend rămâne pe Emergent.
+2. **Vercel** — `energyprojectdesign.vercel.app` (free, GitHub auto-deploy)
+3. **`.eu.org`** — `energyprojectdesign.eu.org` (gratuit complet, aprobare manuală ~7 zile prin nic.eu.org). Domeniu real, profesional.
+4. **GitHub Pages** — `dragosserban95.github.io/Energy-Project-Design` (free, doar landing static)
+5. **Emergent Host (deja activ)** — `design-energy.emergent.host` ✅ funcțional acum, nu conține „energyprojectdesign" în nume dar este oficial Emergent deploy
+
+**Recomandare:** Solicitare `.eu.org` (cea mai profesională din variantele gratuite, durează ~7 zile aprobarea). Între timp rămânem pe `design-energy.emergent.host`.
+
+
   // Nivel 1: Validare pre-modificare
   pre_modification_check: {
     trigger: "Orice tentativă de modificare VISION_MANIFEST.md",

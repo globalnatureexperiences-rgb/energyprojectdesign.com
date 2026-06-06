@@ -31,6 +31,7 @@ import Termeni from './pages/Termeni';
 import Confidentialitate from './pages/Confidentialitate';
 import Gdpr from './pages/Gdpr';
 import PublicVerify from './pages/PublicVerify';
+import GasConnection from './pages/GasConnection';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -62,6 +63,7 @@ function AppRouter() {
       <Route path="/proiect" element={<ProtectedRoute><ProjectData /></ProtectedRoute>} />
       <Route path="/tehnice" element={<ProtectedRoute><TechnicalData /></ProtectedRoute>} />
       <Route path="/calcul" element={<ProtectedRoute><SmartCalc /></ProtectedRoute>} />
+      <Route path="/gaze/bransamente" element={<ProtectedRoute><GasConnection /></ProtectedRoute>} />
       <Route path="/verifica" element={<ProtectedRoute><Verification /></ProtectedRoute>} />
       <Route path="/ai" element={<ProtectedRoute><AIAssistantPage /></ProtectedRoute>} />
       <Route path="/audit" element={<ProtectedRoute><AuditPage /></ProtectedRoute>} />

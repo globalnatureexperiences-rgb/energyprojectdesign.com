@@ -50,7 +50,7 @@ def _header(canvas, doc, project_name):
     canvas.setFont("Helvetica", 8)
     canvas.drawString(2 * cm, A4[1] - 1.35 * cm, f"Raport proiect — {project_name[:80]}")
     canvas.setFillColor(COL_ACCENT)
-    canvas.drawRightString(A4[0] - 2 * cm, A4[1] - 1.0 * cm, "v4.7")
+    canvas.drawRightString(A4[0] - 2 * cm, A4[1] - 1.0 * cm, "v4.10")
     # Footer
     canvas.setFillColor(COL_GRAY)
     canvas.setFont("Helvetica", 7)
@@ -84,7 +84,7 @@ def _section_header(text, styles):
     return KeepTogether([Spacer(1, 0.1 * cm), p, Spacer(1, 0.15 * cm)])
 
 
-def build_project_pdf(project: dict, calc_results: dict = None, verification: dict = None) -> bytes:
+def build_project_pdf(project: dict, calc_results: dict = None, verification: dict = None, verify_qr_png: bytes = None, verify_url: str = None, verify_hash: str = None) -> bytes:
     """Render a project to a styled A4 PDF and return the bytes."""
     buf = io.BytesIO()
     project_name = project.get("name") or project.get("beneficiar") or "Proiect"
@@ -216,6 +216,34 @@ def build_project_pdf(project: dict, calc_results: dict = None, verification: di
     if project.get("observatii"):
         story.append(_section_header("Observații generale", styles))
         story.append(Paragraph(project["observatii"], styles["body"]))
+
+    # V4.10: Public verification QR block
+    if verify_qr_png and verify_url and verify_hash:
+        from reportlab.platypus import Image as RLImage
+        story.append(Spacer(1, 0.6 * cm))
+        story.append(_section_header("Verificare publică autenticitate", styles))
+        try:
+            img = RLImage(io.BytesIO(verify_qr_png), width=3.2 * cm, height=3.2 * cm)
+            qr_block = Table(
+                [[img, Paragraph(
+                    f'<b>Scanați codul QR</b> sau accesați manual link-ul de mai jos pentru a verifica '
+                    f'autenticitatea acestui document în baza de date a platformei.<br/><br/>'
+                    f'<font name="Courier" size="8" color="#0A0A0A">{verify_url}</font><br/><br/>'
+                    f'<font name="Courier" size="7" color="#6B7280">SHA-256: {verify_hash}</font>',
+                    styles["body"],
+                )]],
+                colWidths=(3.5 * cm, 13 * cm),
+            )
+            qr_block.setStyle(TableStyle([
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+            ]))
+            story.append(qr_block)
+        except Exception:
+            pass
 
     story.append(Spacer(1, 1 * cm))
     story.append(Paragraph(

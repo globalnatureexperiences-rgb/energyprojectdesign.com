@@ -3,7 +3,7 @@ import io
 import re
 from typing import Dict, List, Optional, Tuple
 from docx import Document
-from docx.shared import Cm, Inches
+from docx.shared import Cm, Inches, Pt
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 
 # Match {{variable_name}} or {variable_name}
@@ -117,3 +117,50 @@ def insert_stamp(
     out = io.BytesIO()
     doc.save(out)
     return out.getvalue()
+
+
+def append_verification_qr(
+    docx_bytes: bytes,
+    qr_png_bytes: bytes,
+    verify_url: str,
+    cert_hash: str,
+    size_cm: float = 3.0,
+) -> bytes:
+    """V4.10: append a verification QR block at the end of the document, with the
+    public verification URL displayed underneath. Anyone scanning the QR is
+    redirected to `/verify/{hash}` where they can confirm document authenticity.
+    Fail-soft: if anything goes wrong, the original bytes are returned unchanged.
+    """
+    if not qr_png_bytes:
+        return docx_bytes
+    try:
+        doc = Document(io.BytesIO(docx_bytes))
+        # Spacer paragraph
+        doc.add_paragraph("")
+        # Container paragraph for QR — centered, smaller, with caption beneath
+        title_p = doc.add_paragraph()
+        title_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        title_run = title_p.add_run("VERIFICARE PUBLICĂ AUTENTICITATE")
+        title_run.bold = True
+        title_run.font.size = Pt(8)
+
+        qr_p = doc.add_paragraph()
+        qr_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        qr_p.add_run().add_picture(io.BytesIO(qr_png_bytes), width=Cm(size_cm))
+
+        url_p = doc.add_paragraph()
+        url_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        url_run = url_p.add_run(verify_url)
+        url_run.font.size = Pt(7)
+
+        hash_p = doc.add_paragraph()
+        hash_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+        hash_run = hash_p.add_run(f"SHA-256: {cert_hash}")
+        hash_run.font.size = Pt(6)
+        hash_run.font.name = "Courier New"
+
+        out = io.BytesIO()
+        doc.save(out)
+        return out.getvalue()
+    except Exception:
+        return docx_bytes

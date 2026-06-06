@@ -26,12 +26,13 @@ from models import (
     CheckoutRequest, PaymentTransaction, new_id,
     ProjectIn, Project, TechnicalDataIn,
     CertificationCreate, Certification, AIQuery,
+    GasConnectionDetailsIn,
 )
 from auth import (
     hash_password, verify_password, create_jwt,
     fetch_emergent_session, get_current_user,
 )
-from docx_processor import extract_placeholders, replace_placeholders, insert_stamp
+from docx_processor import extract_placeholders, replace_placeholders, insert_stamp, append_verification_qr
 from signing import parse_p12, sign_document
 from email_sender import send_email_with_attachment
 import qes_provider
@@ -45,6 +46,8 @@ import pdf_export
 import github_push
 import handoff as handoff_module
 import verification as verification_module
+import qr_generator
+import validators_ro
 import hashlib
 
 from emergentintegrations.payments.stripe.checkout import (
@@ -428,6 +431,30 @@ async def generate_document(req: GenerateRequest, user: User = Depends(get_curre
     base_name = (req.document_name or tpl["name"]).rsplit(".docx", 1)[0]
     final_name = f"{base_name}.docx"
 
+    # V4.10: Auto-create internal certification + inject verification QR code at
+    # end of DOCX. This makes every generated document publicly verifiable via
+    # `/verify/{hash}` simply by scanning the QR with any smartphone camera.
+    now_iso = datetime.now(timezone.utc).isoformat()
+    cert_internal_id = new_id("cert_")
+    payload_str = f"{user.user_id}|auto|{user.name}|{final_name}|{now_iso}|{doc_id}"
+    public_hash = hashlib.sha256(payload_str.encode("utf-8")).hexdigest()
+    await db.certifications_internal.insert_one({
+        "cert_internal_id": cert_internal_id,
+        "user_id": user.user_id,
+        "role": "proiectant",
+        "signer_name": user.name,
+        "document_title": final_name,
+        "project_id": None,
+        "hash": public_hash,
+        "auto_generated": True,
+        "document_id": doc_id,
+        "created_at": now_iso,
+    })
+    verify_url = qr_generator.build_verify_url(public_hash)
+    qr_png = qr_generator.generate_verify_qr(public_hash, size_px=300)
+    if qr_png:
+        docx_bytes = append_verification_qr(docx_bytes, qr_png, verify_url, public_hash, size_cm=3.0)
+
     doc = {
         "document_id": doc_id,
         "user_id": user.user_id,
@@ -439,7 +466,9 @@ async def generate_document(req: GenerateRequest, user: User = Depends(get_curre
         "signature_cert_subject": signature_info["subject"] if signature_info else None,
         "data_b64": base64.b64encode(docx_bytes).decode("ascii"),
         "signature_b64": signature_b64,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "public_verify_hash": public_hash,
+        "public_verify_url": verify_url,
+        "created_at": now_iso,
     }
     await db.documents.insert_one(doc)
     return DocumentMeta(**{k: v for k, v in doc.items() if k not in ("data_b64", "signature_b64")})
@@ -843,6 +872,124 @@ async def delete_project(project_id: str, user: User = Depends(get_current_user)
             {"$set": {"active_project_id": next_proj["project_id"] if next_proj else None}},
         )
     return {"deleted": True}
+
+
+# ====================== GAS CONNECTION DETAILS (V4.10) ======================
+# Câmpuri exhaustive pentru documentație Branșamente gaze naturale conform
+# formularelor oficiale ANRE și OSD (Distrigaz Sud Rețele, DELGAZ GRID, ENGIE).
+# 9 secțiuni: solicitant, imobil, consum, tehnic, VGD, RTE, OSD, contract, documente.
+_GAS_SECTIONS = {
+    "solicitant": ["solicitant_tip", "solicitant_nume", "solicitant_cnp_cui", "solicitant_serie_ci",
+                   "solicitant_nr_ci", "solicitant_emitent_ci", "solicitant_reg_com",
+                   "solicitant_reprezentant", "solicitant_functie_reprezentant",
+                   "solicitant_domiciliu", "solicitant_localitate", "solicitant_judet",
+                   "solicitant_telefon", "solicitant_email", "solicitant_calitate", "solicitant_dovada_calitate"],
+    "imobil":     ["imobil_adresa", "imobil_nr_strada", "imobil_bloc", "imobil_scara", "imobil_apartament",
+                   "imobil_etaj", "imobil_localitate", "imobil_sector_comuna", "imobil_judet",
+                   "imobil_cod_postal", "imobil_nr_cadastral", "imobil_carte_funciara",
+                   "imobil_suprafata_teren", "imobil_suprafata_construita", "imobil_destinatie", "imobil_regim_inaltime"],
+    "consum":     ["consum_categorie", "consum_debit_instalat", "consum_debit_nominal_contor",
+                   "consum_presiune_furnizata", "consum_putere_termica", "consum_aragaz",
+                   "consum_centrala", "consum_boiler", "consum_semineu", "consum_arzator_industrial", "consum_alte_aparate"],
+    "tehnic":     ["tehnic_punct_racordare", "tehnic_lungime_bransament", "tehnic_diametru_conducta",
+                   "tehnic_material_conducta", "tehnic_adancime_pozare", "tehnic_post_reglare",
+                   "tehnic_tip_contor", "tehnic_traseu", "tehnic_lucrari_arta", "tehnic_observatii"],
+    "vgd":        ["vgd_nume", "vgd_atestat", "vgd_categorie_atestat", "vgd_valabilitate",
+                   "vgd_data_verificare", "vgd_status", "vgd_observatii"],
+    "rte":        ["rte_nume", "rte_autorizatie", "rte_categorie", "rte_valabilitate",
+                   "rte_data_verificare", "rte_status", "rte_observatii"],
+    "osd":        ["osd_denumire", "osd_aviz_tehnic_nr", "osd_aviz_tehnic_data",
+                   "osd_contract_racordare_nr", "osd_contract_racordare_data",
+                   "osd_responsabil_email", "osd_responsabil_telefon"],
+    "contract":   ["contract_proiectare_nr", "contract_proiectare_data", "proiectant_firma",
+                   "proiectant_atestat_anre", "executant_firma", "executant_autorizatie_anre",
+                   "autorizatie_construire", "data_autorizatie_construire"],
+    "documente":  ["doc_ci_beneficiar", "doc_extras_cf", "doc_plan_situatie", "doc_plan_incadrare",
+                   "doc_aviz_osd", "doc_schita_instalatie", "doc_memoriu_tehnic", "doc_calcule_debit",
+                   "doc_borderou_conducte", "doc_autorizatie_construire_doc", "doc_observatii"],
+}
+
+
+def _gas_completion(gas_data: dict) -> dict:
+    """Calculează completitudinea pe secțiuni + global pentru date branșament."""
+    per_section = {}
+    total_filled = 0
+    total_fields = 0
+    for section, fields in _GAS_SECTIONS.items():
+        filled = 0
+        for f in fields:
+            v = gas_data.get(f)
+            if isinstance(v, bool):
+                if v:
+                    filled += 1
+            elif v not in (None, "", 0, 0.0):
+                filled += 1
+        per_section[section] = {
+            "filled": filled, "total": len(fields),
+            "percent": round(100.0 * filled / len(fields), 1) if fields else 0.0,
+        }
+        total_filled += filled
+        total_fields += len(fields)
+    overall = round(100.0 * total_filled / total_fields, 1) if total_fields else 0.0
+    return {"sections": per_section, "overall_percent": overall,
+            "filled": total_filled, "total": total_fields}
+
+
+@api.get("/project/gas-connection")
+async def get_gas_connection(user: User = Depends(get_current_user)):
+    """Returnează datele complete branșament + completare pe secțiuni."""
+    proj = await _get_or_create_default_project(user.user_id)
+    gas_data = proj.get("gas_connection") or {}
+    return {
+        "project_id": proj["project_id"],
+        "subdomain": proj.get("subdomain"),
+        "data": gas_data,
+        "completion": _gas_completion(gas_data),
+    }
+
+
+@api.put("/project/gas-connection")
+async def update_gas_connection(payload: GasConnectionDetailsIn, user: User = Depends(get_current_user)):
+    """Salvează (upsert) datele complete branșament pe proiectul activ."""
+    proj = await _get_or_create_default_project(user.user_id)
+    gas_data = payload.model_dump(exclude_none=False)
+    now = datetime.now(timezone.utc).isoformat()
+    await db.projects.update_one(
+        {"project_id": proj["project_id"]},
+        {"$set": {"gas_connection": gas_data, "updated_at": now}},
+    )
+    await db.action_logs.insert_one({
+        "log_id": new_id("log_"), "user_id": user.user_id, "action": "gas_connection.update",
+        "meta": {"project_id": proj["project_id"]},
+        "created_at": now,
+    })
+    return {
+        "project_id": proj["project_id"],
+        "data": gas_data,
+        "completion": _gas_completion(gas_data),
+        "updated_at": now,
+    }
+
+
+# ====================== VALIDATORI RO (CNP / CUI) ======================
+class CnpCuiValidateIn(BaseModel):
+    kind: str  # 'cnp' or 'cui'
+    value: str
+
+
+@api.post("/validate/ro")
+async def validate_ro(payload: CnpCuiValidateIn):
+    """Live-validare CNP sau CUI. Endpoint public (folosit pentru feedback inline
+    în formulare). Nu stochează valoarea trimisă."""
+    kind = (payload.kind or "").strip().lower()
+    val = (payload.value or "").strip()
+    if kind == "cnp":
+        ok, msg = validators_ro.validate_cnp(val)
+    elif kind == "cui":
+        ok, msg = validators_ro.validate_cui(val)
+    else:
+        raise HTTPException(status_code=400, detail="Tip necunoscut. Folosiți 'cnp' sau 'cui'.")
+    return {"valid": ok, "message": msg, "kind": kind}
 
 
 # ====================== CERTIFICATIONS ======================
@@ -1252,7 +1399,7 @@ async def version_status(user: User = Depends(get_current_user)):
     percent = round(100.0 * done / total, 1)
     is_final = percent == 100.0
     return {
-        "version": "4.9",
+        "version": "4.10",
         "capabilities": capabilities,
         "completion_percent": percent,
         "is_final_version": is_final,
@@ -1264,11 +1411,37 @@ async def version_status(user: User = Depends(get_current_user)):
 # ====================== PDF EXPORT ======================
 @api.get("/project/pdf")
 async def project_pdf(user: User = Depends(get_current_user)):
-    """Generate a styled A4 PDF report for the active project."""
+    """Generate a styled A4 PDF report for the active project, including
+    public verification QR code at the end (V4.10)."""
     proj = await _get_or_create_default_project(user.user_id)
     # Build verification dict inline for the report (lightweight)
     verification = await verify_documentation(user)
-    pdf_bytes = pdf_export.build_project_pdf(proj, calc_results=proj.get("calc_results"), verification=verification)
+
+    # V4.10: auto-create a certification for the PDF report and embed QR
+    now_iso = datetime.now(timezone.utc).isoformat()
+    cert_id_str = new_id("cert_")
+    proj_name = proj.get("name") or "Raport proiect"
+    payload_str = f"{user.user_id}|raport_pdf|{user.name}|{proj_name}|{now_iso}|{proj.get('project_id')}"
+    public_hash = hashlib.sha256(payload_str.encode("utf-8")).hexdigest()
+    await db.certifications_internal.insert_one({
+        "cert_internal_id": cert_id_str,
+        "user_id": user.user_id,
+        "role": "proiectant",
+        "signer_name": user.name,
+        "document_title": f"Raport proiect — {proj_name}",
+        "project_id": proj.get("project_id"),
+        "hash": public_hash,
+        "auto_generated": True,
+        "document_kind": "project_pdf",
+        "created_at": now_iso,
+    })
+    verify_url = qr_generator.build_verify_url(public_hash)
+    qr_png = qr_generator.generate_verify_qr(public_hash, size_px=320)
+
+    pdf_bytes = pdf_export.build_project_pdf(
+        proj, calc_results=proj.get("calc_results"), verification=verification,
+        verify_qr_png=qr_png, verify_url=verify_url, verify_hash=public_hash,
+    )
     safe_name = (proj.get("name") or "proiect")
     # Strip non-ASCII for HTTP Content-Disposition (latin-1 only)
     safe_name = safe_name.encode("ascii", "ignore").decode("ascii").replace(" ", "_").replace("/", "_") or "proiect"
@@ -1394,7 +1567,7 @@ async def get_vision(user: User = Depends(get_current_user)):
 # ====================== ROOT ======================
 @api.get("/")
 async def root():
-    return {"app": "Energy Project Design Services", "version": "4.9", "status": "ok"}
+    return {"app": "Energy Project Design Services", "version": "4.10", "status": "ok"}
 
 
 app.include_router(api)
