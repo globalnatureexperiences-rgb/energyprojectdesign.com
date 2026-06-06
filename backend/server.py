@@ -907,6 +907,23 @@ _GAS_SECTIONS = {
     "documente":  ["doc_ci_beneficiar", "doc_extras_cf", "doc_plan_situatie", "doc_plan_incadrare",
                    "doc_aviz_osd", "doc_schita_instalatie", "doc_memoriu_tehnic", "doc_calcule_debit",
                    "doc_borderou_conducte", "doc_autorizatie_construire_doc", "doc_observatii"],
+    # V4.12: capitole memoriu tehnic real (Ord. ANRE 89/2018 + HG 907/2016)
+    "memoriu_general":   ["mem_denumire_obiectiv", "mem_scop_lucrare", "mem_beneficiar",
+                          "mem_amplasament", "mem_categoria_importanta", "mem_clasa_importanta"],
+    "memoriu_existenta": ["mem_retea_existenta", "mem_presiune_existenta", "mem_capacitate_existenta",
+                          "mem_nr_consumatori_existenti", "mem_instalatie_existenta", "mem_sursa_alimentare"],
+    "memoriu_necesitate": ["mem_motivare_investitie", "mem_dezvoltare_perspectiva",
+                           "mem_consumatori_estimati_total", "mem_debit_estimat_total"],
+    "memoriu_criterii":  ["mem_normativ_principal", "mem_normative_secundare", "mem_presiune_proiectare",
+                          "mem_presiune_testare", "mem_temperatura_proiectare", "mem_factori_siguranta"],
+    "memoriu_geotehnic": ["mem_categorie_teren", "mem_apa_subterana", "mem_zonarea_seismica",
+                          "mem_perioada_control_tc", "mem_riscuri_specifice", "mem_studiu_geo_nr",
+                          "mem_studiu_geo_elaborator"],
+    "memoriu_psi":       ["mem_ventilare_solutie", "mem_volum_minim_incapere", "mem_detectie_scapari",
+                          "mem_evacuare_gaze_arse", "mem_inchidere_urgenta", "mem_masuri_protectie_munca"],
+    "memoriu_probe":     ["mem_proba_rezistenta_p", "mem_proba_rezistenta_durata", "mem_proba_etanseitate_p",
+                          "mem_proba_etanseitate_durata", "mem_fluid_probe", "mem_pv_receptie_format",
+                          "mem_observatii_probe"],
 }
 
 
@@ -1547,7 +1564,7 @@ async def version_status(user: User = Depends(get_current_user)):
     percent = round(100.0 * done / total, 1)
     is_final = percent == 100.0
     return {
-        "version": "4.11",
+        "version": "4.12",
         "capabilities": capabilities,
         "completion_percent": percent,
         "is_final_version": is_final,
@@ -1715,7 +1732,7 @@ async def get_vision(user: User = Depends(get_current_user)):
 # ====================== ROOT ======================
 @api.get("/")
 async def root():
-    return {"app": "Energy Project Design Services", "version": "4.11", "status": "ok"}
+    return {"app": "Energy Project Design Services", "version": "4.12", "status": "ok"}
 
 
 app.include_router(api)

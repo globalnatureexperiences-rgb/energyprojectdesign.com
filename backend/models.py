@@ -116,6 +116,7 @@ class TechnicalDataIn(BaseModel):
 # generare document (placeholder lipsă semnalat în Verificare documentație).
 # ============================================================================
 class GasConnectionDetailsIn(BaseModel):
+    model_config = ConfigDict(extra="allow")  # V4.12: permite câmpuri suplimentare (memoriu tehnic, custom user)
     # --- 1. SOLICITANT / BENEFICIAR -----------------------------------------
     solicitant_tip: Optional[str] = "persoana_fizica"  # persoana_fizica | persoana_juridica
     solicitant_nume: Optional[str] = ""                # PF: nume+prenume, PJ: denumire

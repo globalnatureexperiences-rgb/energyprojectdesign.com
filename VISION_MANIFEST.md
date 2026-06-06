@@ -393,6 +393,107 @@ const visionProtectionSystem = {
         name: "Is fundamental section deleted?",
         test: "missing_sections.includes('cadru_legislativ', 'planuri', 'focus_dezvoltare')",
         action_if_true: "BLOCK + restore_section"
+
+### v1.8.0 (2026-06-06 08:45 UTC) — V4.12: DEEP CHECK VIZIUNE + DATE REALE DIN MEMORII TEHNICE + AUTOCORRECTOR + SEO (APPEND)
+**ADĂUGAT (la cererea explicită user — „deep check al viziunii și sa implementezi in ea tot ce lipseste"):**
+
+#### A) DEEP RESEARCH PE DOCUMENTAȚII REALE — completat
+**Surse consultate (deep web search):**
+- Ordin ANRE 89/2018 — Norme Tehnice pentru Proiectarea, Executarea și Exploatarea sistemelor de alimentare cu gaze naturale (NTPEE)
+- HG 907/2016 — Conținut cadru pentru documentațiile tehnico-economice (studii fezabilitate, DALI, PT, DTAC)
+- Documentații reale publicate: ENGIE PTh, Distrigaz Sud Rețele, DELGAZ GRID, primării (Brezoi, Bălești, Cleja, UBB Cluj)
+- Memorii tehnice model: Scribd 3-Memoriu-Tehnic-Instalatie-Utilizare, CPL Concordia, Giroc, CJ Timiș
+
+**Structură capitole reale identificate (mapate 1:1 pe site):**
+1. **Date generale** — denumire, scop, amplasament, beneficiar, proiectant, executant ANRE
+2. **Situația existentă** — rețea, presiuni, capacitate, consumatori
+3. **Necesitate & oportunitate** — motivare, dezvoltare perspectivă, debite estimate
+4. **Criterii proiectare** — normative (NTPEE, EN 12007, EN 1775), presiuni, debite
+5. **Studiu geotehnic** — categorie teren, apă subterană, zonarea seismică (ag, Tc)
+6. **PSI & siguranță** — ventilare, detecție scăpări, evacuare gaze arse, închidere urgență
+7. **Probe execuție** — rezistență (presiune+durată), etanșeitate, fluid probă
+8. **Anexe / piese desenate** — plan amplasare, plan traseu, schemă izometrică
+
+#### B) IMPLEMENTAT V4.12
+- **+7 capitole memoriu tehnic** ca secțiuni comune pe TOATE 5 subdomeniile gaze (~40 câmpuri noi):
+  * `memoriu_general` · `memoriu_existenta` · `memoriu_necesitate` · `memoriu_criterii` · `memoriu_geotehnic` · `memoriu_psi` · `memoriu_probe`
+- **Backend**: `GasConnectionDetailsIn` cu `extra="allow"` — orice câmp suplimentar persistat fără modificare model
+- **Frontend**: dropdown-uri populate cu valori reale (NTPEE 2018, categorii importanță A/B/C/D, clase seismice I-IV, categorii teren 1-3, fluide probe aer/azot/apă)
+- **Autocorrector sintactic discret** — `useSpellCheck` hook React:
+  * Toggle ACTIV/DEZACTIVAT în partea de sus a fiecărei pagini de introducere date
+  * Persistă în localStorage (preferința userului)
+  * Aplicat pe input + textarea (NU email, number, date — acestea nu beneficiază)
+  * Banner discreet pill verde/gri sub header
+- **SEO complet** (foundation pentru găsire pe Google):
+  * `sitemap.xml` actualizat cu toate URL-urile reale V4.11 (industrii/gaze + flux complet + 5 subdomenii)
+  * `robots.txt` permite indexare publică (industrii, verify, pagini legale) și blochează app privat (dashboard, settings, api)
+  * Meta tags Open Graph + Twitter Card actualizate cu URL live `design-energy.emergent.host`
+  * Schema.org Organization + Service deja existau — actualizate URL-urile
+  * Canonical URL setat
+- **Backup-uri**: 22+ snapshots automate în această sesiune
+
+#### C) DEEP CHECK VIZIUNE — ce lipsea pentru succes real (IMPLEMENTAT acum sau ADĂUGAT ca cerință):
+
+**1. Cadrul universal de extindere internațională (META-VIZIUNE)** [NOU - cerință user explicit]:
+> *„vreau ca acest model de cautare pentru creerea arhitecturii paginii sa stea la baza crearii fiecarei industrii din fiecare tara"*
+
+**Process standard pentru orice industrie nouă în orice țară:**
+```
+PAS 1: Web search profund — documente reale + reglementări locale
+PAS 2: Identificare capitole obligatorii din documentația oficială
+PAS 3: Extragere date variabile per capitol (~80-200 câmpuri per subdomeniu)
+PAS 4: Mapare 1:1 câmpuri → placeholder-e DOCX → secțiuni UI
+PAS 5: Validări specifice (CNP/CUI RO, VAT EU, EIN US, SIRET FR, etc.)
+PAS 6: Reglementări (normative aplicabile, organisme certificare, autorități)
+PAS 7: Flux cap-coadă (variabil per țară: ANRE → ANRE+ISC RO; OFGEM UK; CRE FR)
+```
+
+**Industrii viitoare planificate (cu prioritate):**
+- 🇷🇴 **Gaze naturale** (V4.11 — în progres, 5 subdomenii implementate)
+- 🇷🇴 **Electric** (SR EN 60364, ANRE-Electric — următoarea după gaze complet)
+- 🇷🇴 **Apă-canal** (Legea 241/2006, ANAR)
+- 🇷🇴 **Telecom** (ANCOM, fibră optică)
+- 🇷🇴 **Construcții civile** (Eurocodes, ISC, Legea 50/1991, Legea 10/1995)
+- 🇷🇴 **Termice / HVAC** (I13/15, ASHRAE)
+- 🇷🇴 **Energie regenerabilă (FV/eolian)** (ANRE-RES)
+- 🇪🇺 **Gaze naturale UE** (EN 12007, EN 1775) — V5.0 când i18n e gata
+- 🇬🇧 **Gas (UK)** (Gas Safe Register, OFGEM)
+
+**2. Identitate stabilă** [REAFIRMAT - cerință user „aplicatia trebuie sa isi pastreze numele sau domeniul"]:
+- Brand: **Energy Project Design** (NU se schimbă niciodată)
+- Domeniu țintă final: `energyprojectdesign.com` (când userul cumpără; momentan `design-energy.emergent.host`)
+- Toate referințele „StampDoc" eliminate complet în V4.11
+
+**3. Mobile-first responsiveness** [IMPLEMENTAT - cerință user]:
+- Sidebar drawer pe mobil cu hamburger menu
+- Grid-uri responsive (1 → 2 → 3 coloane funcție de viewport)
+- Banner-uri verticale pe mobil, orizontale pe desktop
+- Header cu titluri truncate corect, badge ascuns pe mic
+
+**4. Autocorrector pe TOATE pagini de introducere date** [IMPLEMENTAT V4.12 - cerință user]:
+- Discret (pill mic în top-right, NU intrusiv)
+- Toggle ACTIV/DEZACTIVAT persistent în localStorage
+- Aplicat automat pe text + textarea, omite email/number/date
+
+**5. Verificare publică SHA-256 + QR pe orice document** [IMPLEMENTAT V4.10]:
+- URL public `/verify/{hash}` cu UX clar AUTENTIC/NEGĂSIT
+- QR code embed în DOCX + PDF generate
+
+**6. Backup automat + rollback** [IMPLEMENTAT manual V4.11]:
+- Script `/app/scripts/auto_backup.sh` cu rotire 50 snapshots
+- Director `/app/memory/vision_backups/` cu istoric complet
+- Recomandare user: combinat cu „Save to GitHub" pentru durabilitate
+
+**7. Cadru extensibil i18n** [v1.5.0, planificat V5.0]
+
+#### D) RĂMÂNE PENTRU IMPLEMENTARE VIITOARE (next sessions)
+- 🟡 **Template-uri DOCX reale** pentru cele 7 faze (Cerere CU, Aviz tehnic OSD, Memoriu tehnic, DTAC, Caiet sarcini, PV recepție, PV PIF) cu placeholder-e mapate pe cele 130+ câmpuri actuale. Estimare: 2-3h per template × 7 = 14-20h
+- 🟡 **Generator automat „Caiet de proiect"** PDF — concatenează toate datele introduse într-un singur dosar oficial A4 cu QR verificare
+- 🟡 **i18n RO/EN** — primă fază (lazy-load JSON)
+- 🟡 **Stripe live** + .eu.org aprobare + custom domain
+- 🟡 **Replicare cadru legal exhaustiv** pe industriile rămase după gaze (electric, apă, etc.)
+
+
       },
       {
         name: "Is append-only?",

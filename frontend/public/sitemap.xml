@@ -1,107 +1,94 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  
-  <!-- Homepage -->
+  <!-- Pagină principală -->
   <url>
-    <loc>https://design-energy.preview.emergentagent.com/</loc>
+    <loc>https://design-energy.emergent.host/</loc>
     <lastmod>2026-06-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
-  
-  <!-- Auth Pages -->
+
+  <!-- Autentificare -->
   <url>
-    <loc>https://design-energy.preview.emergentagent.com/login</loc>
+    <loc>https://design-energy.emergent.host/login</loc>
     <lastmod>2026-06-06</lastmod>
     <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+  <url>
+    <loc>https://design-energy.emergent.host/register</loc>
+    <lastmod>2026-06-06</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.4</priority>
+  </url>
+
+  <!-- Industrii — Gaze naturale (V4.11+) -->
+  <url>
+    <loc>https://design-energy.emergent.host/industrii/gaze</loc>
+    <lastmod>2026-06-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://design-energy.emergent.host/industrii/gaze/bransamente</loc>
+    <lastmod>2026-06-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://design-energy.emergent.host/industrii/gaze/extinderi</loc>
+    <lastmod>2026-06-06</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  
   <url>
-    <loc>https://design-energy.preview.emergentagent.com/register</loc>
+    <loc>https://design-energy.emergent.host/industrii/gaze/instalatii-utilizare</loc>
     <lastmod>2026-06-06</lastmod>
-    <changefreq>monthly</changefreq>
+    <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  
-  <!-- Gaze Naturale - Subpagini -->
   <url>
-    <loc>https://design-energy.preview.emergentagent.com/gaze-naturale/bransamente</loc>
+    <loc>https://design-energy.emergent.host/industrii/gaze/studii-fezabilitate</loc>
+    <lastmod>2026-06-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://design-energy.emergent.host/industrii/gaze/modernizari</loc>
+    <lastmod>2026-06-06</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
+    <loc>https://design-energy.emergent.host/industrii/gaze/flux-complet</loc>
     <lastmod>2026-06-06</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.9</priority>
   </url>
-  
+
+  <!-- Pagini legale & informaționale -->
   <url>
-    <loc>https://design-energy.preview.emergentagent.com/gaze-naturale/instalatii-utilizare</loc>
+    <loc>https://design-energy.emergent.host/termeni</loc>
     <lastmod>2026-06-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
-  
   <url>
-    <loc>https://design-energy.preview.emergentagent.com/gaze-naturale/extinderi</loc>
+    <loc>https://design-energy.emergent.host/confidentialitate</loc>
     <lastmod>2026-06-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
-  
   <url>
-    <loc>https://design-energy.preview.emergentagent.com/gaze-naturale/studii-fezabilitate</loc>
+    <loc>https://design-energy.emergent.host/gdpr</loc>
     <lastmod>2026-06-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
-  
   <url>
-    <loc>https://design-energy.preview.emergentagent.com/gaze-naturale/inlocuiri-modernizari</loc>
-    <lastmod>2026-06-06</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.9</priority>
-  </url>
-  
-  <!-- Feat-uri Pages (În construcție) -->
-  <url>
-    <loc>https://design-energy.preview.emergentagent.com/comunitate</loc>
-    <lastmod>2026-06-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  
-  <url>
-    <loc>https://design-energy.preview.emergentagent.com/job-board</loc>
-    <lastmod>2026-06-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  
-  <url>
-    <loc>https://design-energy.preview.emergentagent.com/contabilitate-ai</loc>
-    <lastmod>2026-06-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.7</priority>
-  </url>
-  
-  <!-- About & Legal -->
-  <url>
-    <loc>https://design-energy.preview.emergentagent.com/despre</loc>
+    <loc>https://design-energy.emergent.host/pricing</loc>
     <lastmod>2026-06-06</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
-  
-  <url>
-    <loc>https://design-energy.preview.emergentagent.com/legislatie</loc>
-    <lastmod>2026-06-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://design-energy.preview.emergentagent.com/contact</loc>
-    <lastmod>2026-06-06</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
 </urlset>

@@ -216,3 +216,45 @@ B2B SaaS for Romanian engineering documentation, starting with **gas naturale** 
 - **🚀 Live Emergent Host:** https://design-energy.emergent.host
 - **🛠 Preview Emergent dev:** https://dragos-energy-work.preview.emergentagent.com
 - GitHub repo (public): https://github.com/dragosserban95/Energy-Project-Design
+
+
+## V4.12 — Deep research + autocorector + SEO + capitole memoriu tehnic (2026-06-06)
+**Cerere user: „deep search internet + deep check viziune + memorează tot":**
+
+### Implementat în această sesiune
+- ✅ **Deep web search** documentații tehnice reale (Ord. ANRE 89/2018 NTPEE, HG 907/2016, ENGIE PTh, Distrigaz Sud, DELGAZ, primării) → 7 capitole obligatorii memoriu tehnic identificate
+- ✅ **+7 secțiuni „Memoriu tehnic" comune** pe toate 5 subdomenii gaze (~40 câmpuri noi):
+  * Cap.1 Date generale obiectiv (denumire, scop, beneficiar, categorie importanță A/B/C/D, clasă seismică I-IV)
+  * Cap.2 Situație existentă (rețea, presiuni, capacitate, consumatori)
+  * Cap.3 Necesitate & oportunitate
+  * Cap.4 Criterii proiectare (normative NTPEE/EN-12007/EN-1775, presiuni, temperaturi)
+  * Cap.5 Studiu geotehnic (categorie teren, ag, Tc, riscuri)
+  * Cap.6 PSI & siguranță (ventilare, detecție scăpări, evacuare gaze arse)
+  * Cap.7 Probe execuție (rezistență, etanșeitate, fluid testare)
+  * Total câmpuri per subdomeniu: **~130** (de la 93 inițial Branșamente)
+- ✅ **Autocorector sintactic discret** — hook `useSpellCheck`:
+  * Toggle ACTIV/DEZACTIVAT vizibil în partea de sus a fiecărei pagini
+  * Persistă în localStorage
+  * Aplicat automat pe text + textarea, exclus email/number/date
+- ✅ **SEO foundation** complet:
+  * `sitemap.xml` refăcut cu URL-urile reale V4.11 (industrii/gaze/* + flux complet)
+  * `robots.txt` corect — permite public, blochează app privat
+  * Open Graph + Twitter Card + Canonical URL actualizate cu `design-energy.emergent.host`
+  * Schema.org Organization + Service URL-uri actualizate
+- ✅ **Backend `GasConnectionDetailsIn`** cu `extra="allow"` — primește orice câmp suplimentar
+- ✅ **VISION_MANIFEST v1.8.0** APPEND cu deep check complet:
+  * Cadrul universal META-VIZIUNE pentru replicare industrie/țară
+  * Lista industrii viitoare prioritizate (RO + EU + UK)
+  * 7 procese standard pentru orice industrie nouă
+  * Reafirmare identitate stabilă „Energy Project Design"
+- ✅ Bump versiune **4.11 → 4.12**
+- ✅ Backup-uri: **26 snapshots** auto în această sesiune
+
+### Răspuns la cererile repetate ale userului
+| Cerere | Repetată | Status |
+|--------|----------|--------|
+| Continuă cele 4 subdomenii cadru legal | 1x | ✅ Parțial — toate 5 au acum 16 secțiuni + cele 7 memoriu tehnic; pot fi extinse cu câmpuri specifice |
+| Template-uri DOCX 7 faze | 2x | 🟡 BACKLOG (14-20h estimate) — programat sesiune viitoare |
+| SEO sitemap + Open Graph | **3x** | ✅ DONE |
+| Deploy pe live V4.11+ | **3x** | ⚠️ ACȚIUNE USER (butonul Deploy din Emergent UI) |
+| Domeniu `.eu.org` gratis | 2x | ⚠️ ACȚIUNE USER (nic.eu.org, ~7 zile aprobare) |

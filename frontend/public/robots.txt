@@ -1,29 +1,39 @@
-# Energy Project Design - robots.txt
+# Energy Project Design - robots.txt (V4.12)
 
-# Allow all search engines
 User-agent: *
 Allow: /
+Allow: /industrii/
+Allow: /verify/
+Allow: /termeni
+Allow: /confidentialitate
+Allow: /gdpr
+Allow: /pricing
 
-# Disallow admin and auth pages from indexing
-Disallow: /admin/
+# Disallow private app routes (only landing & public pages should be indexed)
+Disallow: /dashboard
+Disallow: /proiect
+Disallow: /proiecte
+Disallow: /tehnice
+Disallow: /calcul
+Disallow: /templates
+Disallow: /documents
+Disallow: /stamps
+Disallow: /certificate
+Disallow: /certificari
+Disallow: /email
+Disallow: /verifica
+Disallow: /ai
+Disallow: /audit
+Disallow: /settings
+Disallow: /developer/
 Disallow: /api/
-Disallow: /dashboard/private/
 
-# Sitemap location
-Sitemap: https://design-energy.preview.emergentagent.com/sitemap.xml
+Sitemap: https://design-energy.emergent.host/sitemap.xml
 
-# Crawl delay (optional - reduce server load)
-Crawl-delay: 1
-
-# Specific rules for major search engines
 User-agent: Googlebot
 Allow: /
 Crawl-delay: 0
 
 User-agent: Bingbot
-Allow: /
-Crawl-delay: 1
-
-User-agent: Slurp
 Allow: /
 Crawl-delay: 1

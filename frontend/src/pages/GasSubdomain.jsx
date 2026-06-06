@@ -1,27 +1,29 @@
 /**
- * Componentă reutilizabilă pentru ORICE subdomeniu gaze naturale (V4.11).
+ * Componentă reutilizabilă pentru ORICE subdomeniu gaze naturale (V4.11+).
  * Citește subdomain-ul din route params și afișează formularul corespunzător.
  *
- * Subdomenii suportate:
- *   - bransamente            → date complete branșament
- *   - extinderi              → extindere conductă distribuție
- *   - instalatii-utilizare   → instalație utilizare interioară
- *   - studii-fezabilitate    → studiu fezabilitate zonă nouă
- *   - modernizari            → modernizări / înlocuiri / devieri
+ * V4.12 — câmpurile specifice per subdomeniu au fost extinse pe baza unui deep-search
+ * pe documentații tehnice reale (ANRE, ENGIE, Distrigaz, DELGAZ, primării):
+ *   - capitole standard memoriu tehnic (date generale, situație existentă, soluție
+ *     proiectată, criterii, PSI/siguranță, probe, anexe)
+ *   - structuri din Ordinul ANRE 89/2018 (NTPEE) și HG 907/2016 pentru fezabilitate
  *
- * Toate folosesc cele 9 secțiuni de bază + un block "Date specifice subdomeniu".
+ * Include și **autocorector sintactic discret cu toggle** în partea de sus.
  */
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import AppShell from '../components/AppShell';
 import api from '../lib/api';
 import { toast } from 'sonner';
+import { useSpellCheck } from '../hooks/useSpellCheck';
 import {
   Save, CheckCircle2, AlertCircle, User as UserIcon, Home, Gauge, Wrench, BadgeCheck,
   ShieldCheck, Building2, FileSignature, ClipboardCheck, ChevronDown, ChevronUp, Sparkles,
 } from 'lucide-react';
 
 // ---- Secțiuni COMUNE — aceleași pentru toate subdomeniile gaze --------------
+// V4.12: adăugate capitole obligatorii memoriu tehnic conform Ordin ANRE 89/2018
+// (NTPEE) + HG 907/2016. Mapează 1:1 pe capitolele dintr-un memoriu tehnic real.
 const COMMON_SECTIONS = [
   {
     id: 'solicitant', title: 'Date solicitant / Beneficiar',
@@ -182,6 +184,126 @@ const COMMON_SECTIONS = [
       { name: 'doc_borderou_conducte', label: 'Borderou conducte', type: 'checkbox' },
       { name: 'doc_autorizatie_construire_doc', label: 'Autorizație construire (dacă există)', type: 'checkbox' },
       { name: 'doc_observatii', label: 'Observații documente', col: 2, textarea: true },
+    ],
+  },
+  // ============================ V4.12 — MEMORIU TEHNIC ============================
+  // Capitole obligatorii într-un memoriu tehnic complet, conform Ordin ANRE
+  // 89/2018 (Normele tehnice pentru proiectarea, executarea și exploatarea
+  // sistemelor de alimentare cu gaze naturale) + HG 907/2016 (conținut cadru
+  // documentații tehnico-economice).
+  {
+    id: 'memoriu_general', title: 'Memoriu — Cap. 1: Date generale obiectiv', icon: FileSignature,
+    subtitle: 'Denumire, scop, amplasament, beneficiar, proiectant, executant',
+    fields: [
+      { name: 'mem_denumire_obiectiv', label: 'Denumirea obiectivului', col: 2,
+        placeholder: 'ex: „Branșament gaze naturale presiune medie pentru imobil str. ..."' },
+      { name: 'mem_scop_lucrare', label: 'Scopul lucrării', col: 2, textarea: true },
+      { name: 'mem_beneficiar', label: 'Beneficiar (se preia automat din date solicitant)', col: 2 },
+      { name: 'mem_amplasament', label: 'Amplasament complet (se preia automat din date imobil)', col: 2 },
+      { name: 'mem_categoria_importanta', label: 'Categoria de importanță', type: 'select', options: [
+        { value: '', label: '— selectați —' },
+        { value: 'D-redusa', label: 'D — redusă' },
+        { value: 'C-normala', label: 'C — normală' },
+        { value: 'B-deosebita', label: 'B — deosebită' },
+        { value: 'A-exceptionala', label: 'A — excepțională' },
+      ]},
+      { name: 'mem_clasa_importanta', label: 'Clasa de importanță seismică', type: 'select', options: [
+        { value: '', label: '— selectați —' },
+        { value: 'IV', label: 'IV — construcții obișnuite' },
+        { value: 'III', label: 'III — construcții semnificative' },
+        { value: 'II', label: 'II — construcții deosebite' },
+        { value: 'I', label: 'I — construcții excepționale' },
+      ]},
+    ],
+  },
+  {
+    id: 'memoriu_existenta', title: 'Memoriu — Cap. 2: Situația existentă', icon: Building2,
+    subtitle: 'Rețea, presiuni, capacitate, consumatori existenți',
+    fields: [
+      { name: 'mem_retea_existenta', label: 'Rețea de distribuție în zonă', col: 2, textarea: true,
+        placeholder: 'Material, diametru, presiune, anul construirii' },
+      { name: 'mem_presiune_existenta', label: 'Presiune nominală existentă', placeholder: 'ex: 2 bar (PM)' },
+      { name: 'mem_capacitate_existenta', label: 'Capacitate disponibilă (m³/h)', type: 'number', step: '0.1' },
+      { name: 'mem_nr_consumatori_existenti', label: 'Nr. consumatori existenți', type: 'number' },
+      { name: 'mem_instalatie_existenta', label: 'Instalație existentă (dacă există)', col: 2, textarea: true },
+      { name: 'mem_sursa_alimentare', label: 'Sursa de alimentare (SRM/PRM)', col: 2 },
+    ],
+  },
+  {
+    id: 'memoriu_necesitate', title: 'Memoriu — Cap. 3: Necesitate & oportunitate', icon: Sparkles,
+    subtitle: 'Motivarea investiției, dezvoltare perspectivă',
+    fields: [
+      { name: 'mem_motivare_investitie', label: 'Motivare investiție', col: 2, textarea: true,
+        placeholder: 'Ex: dezvoltare urbanistică, cerere de racordare, creștere consum...' },
+      { name: 'mem_dezvoltare_perspectiva', label: 'Dezvoltare în perspectivă (5-10 ani)', col: 2, textarea: true },
+      { name: 'mem_consumatori_estimati_total', label: 'Total consumatori estimați (existenți + noi)', type: 'number' },
+      { name: 'mem_debit_estimat_total', label: 'Debit total estimat (m³/h)', type: 'number', step: '0.1' },
+    ],
+  },
+  {
+    id: 'memoriu_criterii', title: 'Memoriu — Cap. 4: Criterii proiectare', icon: ClipboardCheck,
+    subtitle: 'Normative aplicabile, presiuni, debite, condiții',
+    fields: [
+      { name: 'mem_normativ_principal', label: 'Normativ principal aplicat', type: 'select', options: [
+        { value: '', label: '— selectați —' },
+        { value: 'NTPEE-2018', label: 'NTPEE 2018 (Ord. ANRE 89/2018)' },
+        { value: 'EN-12007', label: 'EN 12007 (rețele distribuție UE)' },
+        { value: 'EN-1775', label: 'EN 1775 (instalații utilizare UE)' },
+      ]},
+      { name: 'mem_normative_secundare', label: 'Normative secundare (separat prin virgulă)', col: 2,
+        placeholder: 'ex: SR 8275, ISO 5167, P 100/1' },
+      { name: 'mem_presiune_proiectare', label: 'Presiune proiectare (bar)', type: 'number', step: '0.01' },
+      { name: 'mem_presiune_testare', label: 'Presiune probă (bar)', type: 'number', step: '0.01' },
+      { name: 'mem_temperatura_proiectare', label: 'Temperatură proiectare min./max. (°C)', placeholder: '-20 / +40' },
+      { name: 'mem_factori_siguranta', label: 'Factori de siguranță aplicați', col: 2, textarea: true },
+    ],
+  },
+  {
+    id: 'memoriu_geotehnic', title: 'Memoriu — Cap. 5: Studiu geotehnic', icon: Wrench,
+    subtitle: 'Condiții teren, fundație, riscuri',
+    fields: [
+      { name: 'mem_categorie_teren', label: 'Categorie teren', type: 'select', options: [
+        { value: '', label: '— selectați —' },
+        { value: '1', label: '1 — terenuri normale' },
+        { value: '2', label: '2 — terenuri cu condiții speciale' },
+        { value: '3', label: '3 — terenuri dificile (umpluturi, alunecări)' },
+      ]},
+      { name: 'mem_apa_subterana', label: 'Adâncime apă subterană (m)', type: 'number', step: '0.1' },
+      { name: 'mem_zonarea_seismica', label: 'Zonarea seismică (ag)', placeholder: 'ex: 0.20g (București)' },
+      { name: 'mem_perioada_control_tc', label: 'Perioada de control Tc (s)', placeholder: 'ex: 1.6 s' },
+      { name: 'mem_riscuri_specifice', label: 'Riscuri specifice (inundații, alunecări, infiltrații gaze)', col: 2, textarea: true },
+      { name: 'mem_studiu_geo_nr', label: 'Studiu geotehnic nr.', placeholder: 'opțional' },
+      { name: 'mem_studiu_geo_elaborator', label: 'Elaborator studiu geotehnic' },
+    ],
+  },
+  {
+    id: 'memoriu_psi', title: 'Memoriu — Cap. 6: PSI & siguranță', icon: ShieldCheck,
+    subtitle: 'Ventilare, detectare scăpări, evacuare, închidere urgență',
+    fields: [
+      { name: 'mem_ventilare_solutie', label: 'Soluție ventilare încăperi gazificate', col: 2, textarea: true,
+        placeholder: 'Tip ventilare (naturală/mecanică), debit aer, ori sub-aspirație' },
+      { name: 'mem_volum_minim_incapere', label: 'Volum minim încăpere (m³)', type: 'number', step: '0.1' },
+      { name: 'mem_detectie_scapari', label: 'Sistem detecție scăpări', col: 2,
+        placeholder: 'Tip detector, marcă, nr. dispozitive' },
+      { name: 'mem_evacuare_gaze_arse', label: 'Sistem evacuare gaze arse', col: 2, textarea: true,
+        placeholder: 'Coș comun, individual, evacuare forțată, înălțime' },
+      { name: 'mem_inchidere_urgenta', label: 'Soluție închidere de urgență', col: 2, textarea: true },
+      { name: 'mem_masuri_protectie_munca', label: 'Măsuri protecția muncii pe șantier', col: 2, textarea: true },
+    ],
+  },
+  {
+    id: 'memoriu_probe', title: 'Memoriu — Cap. 7: Probe execuție & recepție', icon: BadgeCheck,
+    subtitle: 'Probe rezistență, etanșeitate, recepție lucrări',
+    fields: [
+      { name: 'mem_proba_rezistenta_p', label: 'Probă rezistență — presiune (bar)', type: 'number', step: '0.01' },
+      { name: 'mem_proba_rezistenta_durata', label: 'Probă rezistență — durată (ore)', type: 'number' },
+      { name: 'mem_proba_etanseitate_p', label: 'Probă etanșeitate — presiune (bar)', type: 'number', step: '0.01' },
+      { name: 'mem_proba_etanseitate_durata', label: 'Probă etanșeitate — durată (ore)', type: 'number' },
+      { name: 'mem_fluid_probe', label: 'Fluid utilizat la probe', type: 'select', options: [
+        { value: 'aer', label: 'Aer comprimat' }, { value: 'azot', label: 'Azot' }, { value: 'apa', label: 'Apă' },
+      ]},
+      { name: 'mem_pv_receptie_format', label: 'Format PV recepție', placeholder: 'Conform anexa Ord. ANRE 89/2018' },
+      { name: 'mem_observatii_probe', label: 'Observații probe', col: 2, textarea: true },
     ],
   },
 ];
@@ -423,6 +545,7 @@ export default function GasSubdomain() {
   const [busy, setBusy] = useState(false);
   const [openSection, setOpenSection] = useState('solicitant');
   const [validation, setValidation] = useState({});
+  const { spellCheckOn, SpellCheckBanner } = useSpellCheck();
 
   const sections = cfg
     ? [COMMON_SECTIONS[0], COMMON_SECTIONS[1], cfg.consum, cfg.tehnic, ...COMMON_SECTIONS.slice(2)]
@@ -484,6 +607,7 @@ export default function GasSubdomain() {
 
   return (
     <AppShell title={cfg.label} subtitle={cfg.subtitle}>
+      <SpellCheckBanner />
       <div className="bg-black text-white p-5 md:p-6 mb-6 rounded-sm" data-testid="gas-completion-banner">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
           <div>
@@ -548,6 +672,7 @@ export default function GasSubdomain() {
                       onChange={set(f.name)}
                       onBlur={() => f.validate === 'cnp_cui' && validateCnpCui(f.name, data[f.name])}
                       validation={validation[f.name]}
+                      spellCheck={spellCheckOn}
                     />
                   ))}
                 </div>
@@ -570,7 +695,7 @@ export default function GasSubdomain() {
   );
 }
 
-function FieldRow({ field, value, onChange, onBlur, validation }) {
+function FieldRow({ field, value, onChange, onBlur, validation, spellCheck = true }) {
   const isCheckbox = field.type === 'checkbox';
   const isTextarea = field.textarea;
   const isSelect = field.type === 'select';
@@ -595,6 +720,7 @@ function FieldRow({ field, value, onChange, onBlur, validation }) {
       </label>
       {isTextarea ? (
         <textarea rows={3} value={value || ''} onChange={onChange} placeholder={field.placeholder}
+          spellCheck={spellCheck}
           className="mt-1.5 w-full border border-gray-300 px-3 py-2 text-sm rounded-sm focus:outline-none focus:border-[#FFB300] focus:ring-2 focus:ring-[#FFB300]/30"
           data-testid={`gas-field-${field.name}`} />
       ) : isSelect ? (
@@ -605,6 +731,7 @@ function FieldRow({ field, value, onChange, onBlur, validation }) {
         </select>
       ) : (
         <input type={field.type || 'text'} step={field.step} value={value ?? ''} onChange={onChange} onBlur={onBlur} placeholder={field.placeholder}
+          spellCheck={field.type === 'email' || field.type === 'number' || field.type === 'date' ? false : spellCheck}
           className={`mt-1.5 w-full border ${
             validation?.valid === false ? 'border-red-500' :
             validation?.valid === true ? 'border-green-500' :
