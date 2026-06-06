@@ -868,3 +868,80 @@ Dacă diferență > threshold → alertă suprascriere
 ---
 
 **END OF VISION MANIFEST v1.4.0**
+
+
+### v1.10.0 (2026-06-06 09:55 UTC) — V5.1: FLUX EXTINS 79 DOCUMENTE + SIMULARE 1:1 + RĂSPUNS DEPLOY (APPEND)
+**ADĂUGAT (cerere utilizator: „toate tipurile de lucrări / cerere acord drum / aviz poliție rutieră / DTAC / PTH editabil / carte tehnică / predare amplasament / ISC / PV-uri" + „simulează completarea unui proiect tehnic identic cu unul real în toate fazele"):**
+
+#### A) FLUX EXTINS — 79 DOCUMENTE OFICIALE (de la 21 anterior) organizate pe 7 faze reale:
+
+**Faza 1: Certificat de Urbanism + Anunțuri publice** (9 documente)
+- cerere CU, extras cadastral, plan încadrare/situație, memoriu justificativ, dovadă proprietate, taxă, **anunț primărie intenție**, **anunț presă locală**
+
+**Faza 2: Cereri avize + Acorduri administratori** (16 documente — toate categoriile cerute de user)
+- Cerere aviz OSD gaze · apă-canal · electric · telecom · salubritate · termoficare · mediu APM
+- **Acord administrator drum național/județean/local**
+- **Aviz Poliție Rutieră** (pentru lucrări la drum)
+- Acord proprietari vecini, aviz sanitar, aviz pompieri ISU, protecția naturii ANS, direcția cultură/monumente
+
+**Faza 3: Proiect tehnic + Verificare VGD** (11 documente)
+- Memoriu tehnic, breviare calcule debit + pierdere presiune, plan situație+detalii, schemă izometrică, borderouri (conducte+armături), listă aparate, raport VGD, atestat
+
+**Faza 4: DTAC + PTH + Autorizație Construire** (8 documente — cum a cerut user)
+- **Documentație DTAC** (depusă pentru autorizație)
+- **Documentație PTH editabilă** (identică cu DTAC, dar editabilă pentru modificări post-autorizare)
+- Cerere AC, taxă AC, aviz BSE Consiliu Județean, **aviz ISC** (Inspectoratul de Stat în Construcții)
+- **Anunț intenție execuție** la primărie + afiș panou șantier
+
+**Faza 5: Predare amplasament + Documentație execuție** (10 documente)
+- **PV Predare amplasament** (cerut explicit)
+- Ordin începere lucrări, **comunicare ISC începere + durată**
+- Deviz general + pe specialități, caiet sarcini, PT execuție actualizat, plan calitate, plan SSM
+
+**Faza 6: Dispoziție șantier + Execuție** (14 documente — PV-urile cerute de user)
+- Dispoziție șantier, jurnal șantier, registrul observațiilor
+- **PV faze determinante** (pozare + probă presiune)
+- **PV lucrări ascunse** (pozare + umpluturi)
+- NDE-uri (armături, îmbinări PE, îmbinări sudate)
+- Raport zilnic, certificate calitate materiale, declarații conformitate
+
+**Faza 7: Recepție + PIF + Carte tehnică** (11 documente — cum a cerut user)
+- **PV recepție terminare lucrări** + **PV punere în funcțiune** (PIF) + **PV recepție finală**
+- **Carte tehnică a construcției** (cerută explicit) + carnet întreținere periodică
+- Comunicare ISC + primărie finalizare, rapoarte probe finale, documentație as-built, certificate garanție
+
+**Fiecare fază are**: descriere, doc_types listă, outputs (livrabile), status per document (planificat | depus | aprobat | respins).
+
+#### B) SIMULARE 1:1 PROIECT REAL — endpoint nou `POST /api/project/gas/{subdomain}/simulate-complete`:
+- Marchează **toate** cele 7 faze ca finalizate
+- Marchează **toate** cele 79 de documente ca **aprobat**
+- Timestamps progresive (60-210 zile în trecut, cca 30 zile per fază)
+- Populează simultan datele subdomeniului din `demo_data.py`
+- Util pentru: presentări către clienți („așa arată un proiect cap-coadă cu noi"), training intern, test E2E
+- Buton frontend „SIMULARE 1:1" cu select subdomeniu în partea de sus a paginii Flux complet
+
+#### C) UI ENHANCEMENTS pe flux (V5.1)
+- Lista faze pe stânga arată **{aprobate}/{total} doc aprobate** per fază
+- Detail fază: livrabile + checklist documente cu status colorat + dropdown schimbare status
+- Status colors: planificat (gri), depus (albastru), aprobat (verde), respins (roșu)
+
+#### D) RĂSPUNS UTILIZATOR DESPRE DEPLOY (memorat în viziune):
+**Întrebare user:** „nu pot da deploy. ai idee de ce?"
+
+**Răspuns oficial Emergent (support_agent):**
+1. Deploy-uri limitate: **1 activ per cont** + costă **50 credite/lună** per aplicație
+2. Deploy-ul existent pe `design-energy.emergent.host` este legat de **alt cont** al userului — deci ocupă slotul acelui cont, NU al celui curent
+3. **Soluție gratuită recomandată**: Push GitHub din cont curent → Login pe contul vechi → Pull din GitHub → Re-deploy (păstrează URL-ul, fără cost suplimentar)
+4. Pentru deploy nou direct din cont curent: necesită **credite ($20 = 100 credite minim) sau abonament**
+5. Re-deploy/rollback la app existent: **fără cost suplimentar**
+6. Max 100 deploy-uri per cont
+
+**Top-up credite**: butonul „Credits" din interfața Emergent → top-up sau abonament lunar.
+
+#### E) RĂMÂN PENTRU IMPLEMENTARE VIITOARE
+- 🟡 Template-uri DOCX cu placeholder-e pentru cele 79 documente — generare automată la fiecare etapă
+- 🟡 Editor PTH (Faza 4) — pagină dedicată cu funcție comparație DTAC vs PTH (diff vizual)
+- 🟡 Generator PV-uri automat cu date pre-populate
+- 🟡 Replicare model pe alte industrii (după ce gazele sunt 100% finalizate)
+- 🟡 i18n RO→EN
+

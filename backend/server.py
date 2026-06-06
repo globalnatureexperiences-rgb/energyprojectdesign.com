@@ -1075,13 +1075,102 @@ async def update_gas_subdomain(subdomain: str, payload: GasSubdomainPayload, use
 #   6. Dispoziție de șantier + execuție
 #   7. Recepție lucrări + PV punere în funcțiune
 FLUX_PHASES = [
-    {"id": 1, "key": "cu",            "title": "Certificat de Urbanism", "description": "Cerere CU, plan situație, plan încadrare, taxă, doc anexe", "doc_types": ["cerere_cu", "extras_cf", "plan_situatie", "plan_incadrare"]},
-    {"id": 2, "key": "avize",         "title": "Avize și acorduri",       "description": "Aviz OSD gaze, aviz electric/apă/canal/telecom/salubritate, mediu, ISC", "doc_types": ["aviz_osd", "aviz_electric", "aviz_apa_canal", "aviz_telecom", "aviz_mediu"]},
-    {"id": 3, "key": "proiect",       "title": "Proiect tehnic + VGD",   "description": "Memoriu tehnic, calcule, planuri, verificare VGD",          "doc_types": ["memoriu_tehnic", "calcule_debit", "borderou", "raport_vgd"]},
-    {"id": 4, "key": "autorizatie",   "title": "Autorizație de Construire", "description": "Documentație DTAC, aviz BSE, autorizație construire",     "doc_types": ["dtac", "autorizatie_construire", "achitare_taxe"]},
-    {"id": 5, "key": "executie_doc",  "title": "Documentație execuție",  "description": "PVL anex, deviz general, caiet sarcini, PT execuție",       "doc_types": ["deviz_general", "caiet_sarcini", "pt_executie"]},
-    {"id": 6, "key": "santier",       "title": "Dispoziție șantier + execuție", "description": "Dispoziție șantier, jurnal lucrări, NDE/PV ascunse", "doc_types": ["dispozitie_santier", "jurnal_santier", "pv_lucrari_ascunse"]},
-    {"id": 7, "key": "receptie",      "title": "Recepție și PIF",        "description": "PV recepție la terminarea lucrărilor, punere în funcțiune", "doc_types": ["pv_receptie", "pv_pif", "carte_constructie"]},
+    {
+        "id": 1, "key": "cu",
+        "title": "Certificat de Urbanism + Anunțuri publice",
+        "description": "Cerere CU la primărie, anunțuri publice obligatorii, taxă urbanism, documente anexe",
+        "doc_types": [
+            "cerere_certificat_urbanism", "extras_cadastral", "plan_incadrare", "plan_situatie",
+            "memoriu_justificativ_cu", "dovada_proprietate", "achitare_taxa_cu",
+            "anunt_primarie_intentie", "anunt_presa_locala",
+        ],
+        "outputs": ["Certificat de Urbanism", "Lista avize necesare conform CU"],
+    },
+    {
+        "id": 2, "key": "avize",
+        "title": "Cereri avize + Acorduri administratori",
+        "description": "Toate avizele cerute prin CU: utilități, drum, mediu, ISC, sănătate, salubritate",
+        "doc_types": [
+            "cerere_aviz_osd_gaze",
+            "cerere_aviz_apa_canal", "cerere_aviz_electric", "cerere_aviz_telecom", "cerere_aviz_salubritate",
+            "cerere_aviz_termoficare", "cerere_aviz_mediu_apm",
+            "acord_administrator_drum_national", "acord_administrator_drum_judetean",
+            "acord_administrator_drum_local", "aviz_politie_rutiera",
+            "acord_proprietari_vecini", "aviz_sanitar", "aviz_pompieri_isu",
+            "aviz_protectia_naturii_ans", "aviz_directia_cultura_monumente",
+        ],
+        "outputs": ["Set complet avize și acorduri", "Plan coordonator avize"],
+    },
+    {
+        "id": 3, "key": "proiect",
+        "title": "Proiect tehnic + verificare VGD",
+        "description": "Memoriu tehnic, calcule debit/presiune, planuri, schiță izometrică, verificare proiect",
+        "doc_types": [
+            "memoriu_tehnic_complet", "breviar_calcule_debit", "breviar_calcule_pierdere_presiune",
+            "plan_situatie_traseu", "plan_detalii_pose", "schema_izometrica",
+            "borderou_conducte", "borderou_armaturi", "lista_aparate_consum",
+            "raport_verificare_vgd", "certificat_atestat_vgd",
+        ],
+        "outputs": ["Proiect Tehnic verificat VGD", "Raport de verificare"],
+    },
+    {
+        "id": 4, "key": "dtac_pth_ac",
+        "title": "DTAC + PTH + Autorizație de Construire",
+        "description": "Documentație Tehnică Autorizație Construire (DTAC) + Proiect Tehnic pentru execuție (PTH, editabil identic cu DTAC pentru modificări post-autorizare) + cerere și obținere AC",
+        "doc_types": [
+            "documentatie_dtac",
+            "documentatie_pth_editabila",
+            "cerere_autorizatie_construire", "achitare_taxa_ac",
+            "aviz_bse_consiliu_judetean", "aviz_isc",
+            "anunt_intentie_executie_primarie", "afiș_panou_șantier",
+        ],
+        "outputs": ["DTAC aprobată", "PTH (editabilă)", "Autorizație de Construire"],
+    },
+    {
+        "id": 5, "key": "predare_amplasament",
+        "title": "Predare amplasament + Documentație execuție",
+        "description": "Predare amplasament către constructor cu PV oficial, deviz general, caiet sarcini, comunicări ISC",
+        "doc_types": [
+            "pv_predare_amplasament",
+            "ordin_incepere_lucrari",
+            "comunicare_isc_incepere", "comunicare_isc_durata",
+            "deviz_general", "deviz_pe_specialitati", "caiet_sarcini",
+            "pt_executie_actualizat", "plan_calitate_executie", "plan_siguranta_si_sanatate",
+        ],
+        "outputs": ["PV Predare amplasament semnat", "Comunicare ISC validată"],
+    },
+    {
+        "id": 6, "key": "santier",
+        "title": "Dispoziție șantier + Execuție lucrări",
+        "description": "Dispoziție de șantier, jurnal lucrări, procese-verbale faze determinante, NDE-uri, lucrări ascunse",
+        "doc_types": [
+            "dispozitie_santier",
+            "jurnal_santier", "registrul_observatiilor_dispozitiilor",
+            "pv_faza_determinanta_pozare", "pv_faza_determinanta_proba_presiune",
+            "pv_lucrari_ascunse_pozare", "pv_lucrari_ascunse_umpluturi",
+            "nde_armaturi", "nde_imbinari_pe", "nde_imbinari_sudate",
+            "raport_zilnic_executie", "certificate_calitate_materiale",
+            "declaratii_conformitate", "raport_control_intern",
+        ],
+        "outputs": ["Jurnal șantier completat", "Toate PV-urile execuție"],
+    },
+    {
+        "id": 7, "key": "receptie_pif",
+        "title": "Recepție + PIF + Carte tehnică",
+        "description": "PV recepție la terminarea lucrărilor, PIF (Punere în Funcțiune), Carte tehnică a construcției, comunicare finalizare ISC",
+        "doc_types": [
+            "pv_receptie_terminare_lucrari",
+            "pv_punere_in_functiune",
+            "pv_receptie_finala",
+            "carte_tehnica_constructie",
+            "carnet_intretinere_periodica",
+            "comunicare_isc_finalizare", "comunicare_primarie_finalizare",
+            "raport_proba_presiune_finala", "raport_etanseitate_finala",
+            "documentatie_as_built",
+            "certificate_garantie_executie",
+        ],
+        "outputs": ["Construcție pusă în funcțiune", "Carte tehnică predată beneficiarului"],
+    },
 ]
 
 
@@ -1100,6 +1189,7 @@ async def list_flux_phases(user: User = Depends(get_current_user)):
             "completed_at": ps.get("completed_at"),
             "notes": ps.get("notes", ""),
             "doc_ids": ps.get("doc_ids", []),
+            "doc_statuses": ps.get("doc_statuses", {}),  # V5.1: status per document
         })
     completed = sum(1 for p in out if p["completed"])
     return {"phases": out, "completed": completed, "total": len(FLUX_PHASES),
@@ -1110,6 +1200,7 @@ class FluxPhaseUpdate(BaseModel):
     completed: Optional[bool] = None
     notes: Optional[str] = None
     doc_ids: Optional[List[str]] = None
+    doc_statuses: Optional[Dict[str, str]] = None  # V5.1: {doc_key: 'planificat'|'depus'|'aprobat'|'respins'}
 
 
 @api.put("/project/gas/flux/{phase_key}")
@@ -1126,6 +1217,10 @@ async def update_flux_phase(phase_key: str, payload: FluxPhaseUpdate, user: User
         current["notes"] = payload.notes
     if payload.doc_ids is not None:
         current["doc_ids"] = payload.doc_ids
+    if payload.doc_statuses is not None:
+        existing = dict(current.get("doc_statuses") or {})
+        existing.update(payload.doc_statuses)
+        current["doc_statuses"] = existing
     if payload.completed is not None:
         current["completed"] = bool(payload.completed)
         if payload.completed and not current.get("completed_at"):
@@ -1138,6 +1233,67 @@ async def update_flux_phase(phase_key: str, payload: FluxPhaseUpdate, user: User
         {"$set": {"flux_state": flux_state, "updated_at": now}},
     )
     return {"phase_key": phase_key, "state": current}
+
+
+# ====================== SIMULATE COMPLETE PROJECT (V5.1) ======================
+# Populează simultan: datele subdomeniului + toate fazele finalizate + toate
+# documentele aprobate. Reproduce un proiect REAL încheiat 1:1, util pentru:
+#   - Demo presales (arătați un proiect complet cap-coadă unui prospect)
+#   - Training utilizatori noi pe platformă
+#   - Test E2E al fluxului
+@api.post("/project/gas/{subdomain}/simulate-complete")
+async def simulate_complete(subdomain: str, user: User = Depends(get_current_user)):
+    if subdomain not in _ALLOWED_GAS_SUBDOMAINS:
+        raise HTTPException(status_code=400, detail="Subdomeniu necunoscut")
+    proj = await _get_or_create_default_project(user.user_id)
+    now = datetime.now(timezone.utc).isoformat()
+
+    # 1) Încarcă datele demo pentru subdomeniu
+    data = demo_data.get_demo_data(subdomain)
+    if subdomain == "bransamente":
+        gas_update = {"gas_connection": data}
+    else:
+        gas_update = {f"gas_subdomains.{subdomain}": data}
+
+    # 2) Marchează toate fazele finalizate cu toate documentele „aprobat"
+    flux_state = {}
+    for i, phase in enumerate(FLUX_PHASES):
+        # Timestamps progresive — phase 1 cea mai veche, phase 7 cea mai recentă
+        days_ago = (len(FLUX_PHASES) - i) * 30  # cca 30 zile per fază
+        start_dt = datetime.now(timezone.utc) - timedelta(days=days_ago)
+        end_dt = start_dt + timedelta(days=20)
+        doc_statuses = {doc: "aprobat" for doc in phase["doc_types"]}
+        flux_state[phase["key"]] = {
+            "completed": True,
+            "started_at": start_dt.isoformat(),
+            "completed_at": end_dt.isoformat(),
+            "notes": f"Faza {phase['id']}: {phase['title']} — finalizată cu success conform planificare. "
+                     f"Toate {len(phase['doc_types'])} documente aprobate.",
+            "doc_ids": [],
+            "doc_statuses": doc_statuses,
+        }
+
+    await db.projects.update_one(
+        {"project_id": proj["project_id"]},
+        {"$set": {**gas_update, "flux_state": flux_state, "updated_at": now, "demo_loaded": True, "simulation_complete": True}},
+    )
+    await db.action_logs.insert_one({
+        "log_id": new_id("log_"), "user_id": user.user_id,
+        "action": f"gas.{subdomain}.simulate_complete",
+        "meta": {"project_id": proj["project_id"], "phases": 7,
+                 "total_docs": sum(len(p["doc_types"]) for p in FLUX_PHASES)},
+        "created_at": now,
+    })
+    total_docs = sum(len(p["doc_types"]) for p in FLUX_PHASES)
+    return {
+        "subdomain": subdomain,
+        "simulated": True,
+        "phases_completed": len(FLUX_PHASES),
+        "total_docs_approved": total_docs,
+        "completion": _gas_completion(data),
+        "message": f"Proiect simulat 1:1 cu un exemplu real: date populate ({_gas_completion(data)['overall_percent']}%) + "
+                   f"toate cele {len(FLUX_PHASES)} faze finalizate + {total_docs} documente aprobate.",
+    }
 
 
 # ====================== VALIDATORI RO (CNP / CUI) ======================
@@ -1974,7 +2130,7 @@ async def get_vision(user: User = Depends(get_current_user)):
 # ====================== ROOT ======================
 @api.get("/")
 async def root():
-    return {"app": "Energy Project Design Services", "version": "5.0", "status": "ok"}
+    return {"app": "Energy Project Design Services", "version": "5.1", "status": "ok"}
 
 
 app.include_router(api)

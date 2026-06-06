@@ -283,3 +283,30 @@ B2B SaaS for Romanian engineering documentation, starting with **gas naturale** 
 - `GET /api/project/gas/{subdomain}/completeness` — verificare completitudine
 - `GET /api/project/gas/{subdomain}/portfolio` — date anonimizate
 - `GET /api/project/dossier/zip` — descarcă tot proiectul ca ZIP
+
+
+## V5.1 — Flux extins 79 documente + Simulare 1:1 + Răspuns deploy (2026-06-06)
+**Cerere user: „toate documentele reale (acord drum, aviz Poliție Rutieră, DTAC, PTH editabil, carte tehnică, predare amplasament, ISC, PV-uri) + simulează proiect identic cu unul real":**
+
+### Implementat
+- ✅ **Flux extins de la 21 → 79 documente** pe 7 faze (toate documentele oficiale enumerate de user):
+  * Faza 1 (9 doc): CU + anunț primărie + anunț presă
+  * Faza 2 (16 doc): toate avizele + **acord administrator drum** (național/județean/local) + **aviz Poliție Rutieră**
+  * Faza 3 (11 doc): memoriu + calcule + planuri + VGD
+  * Faza 4 (8 doc): **DTAC + PTH editabilă + AC + aviz ISC** + anunț execuție
+  * Faza 5 (10 doc): **PV predare amplasament + comunicare ISC** + deviz + caiet sarcini
+  * Faza 6 (14 doc): dispoziție + jurnal + **PV faze determinante + PV lucrări ascunse** + NDE
+  * Faza 7 (11 doc): **PV recepție + PIF + Carte tehnică** + as-built + comunicare ISC finalizare
+- ✅ **Status per document** (planificat/depus/aprobat/respins) cu dropdown UI și UI checklist colorat
+- ✅ **Endpoint SIMULARE 1:1** `POST /api/project/gas/{subdomain}/simulate-complete`:
+  * Populează datele subdomeniului + marchează toate 7 fazele complete + toate 79 documentele aprobate cu timestamps progresive (30 zile/fază)
+- ✅ **Buton „SIMULARE 1:1"** pe pagina Flux complet cu select subdomeniu
+- ✅ **VISION v1.10.0 APPEND** cu fluxul extins detaliat + răspuns deploy oficial Emergent
+- ✅ Bump versiune **5.0 → 5.1**
+
+### Răspuns la întrebarea „nu pot da deploy" (din support_agent oficial Emergent):
+- Deploy-uri: **1 activ per cont** + **50 credite/lună** per aplicație
+- Deploy-ul existent pe `design-energy.emergent.host` este legat de **alt cont** → ocupă slotul acelui cont, NU al celui curent
+- **Soluția gratuită**: Push GitHub din contul curent → Login pe contul vechi → Pull din GitHub → Re-deploy (păstrează URL-ul fără cost)
+- Deploy nou din cont curent: $20 = 100 credite minim
+- Re-deploy/rollback: fără cost suplimentar
