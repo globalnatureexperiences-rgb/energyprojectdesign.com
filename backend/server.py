@@ -1,6 +1,7 @@
 """Main FastAPI server for the Romanian gas pipes engineering DOCX platform."""
 import os
 import io
+import json
 import uuid
 import base64
 import logging
@@ -48,7 +49,10 @@ import handoff as handoff_module
 import verification as verification_module
 import qr_generator
 import validators_ro
+import demo_data
 import hashlib
+import io
+import zipfile
 
 from emergentintegrations.payments.stripe.checkout import (
     StripeCheckout, CheckoutSessionRequest,
@@ -1157,6 +1161,244 @@ async def validate_ro(payload: CnpCuiValidateIn):
     return {"valid": ok, "message": msg, "kind": kind}
 
 
+# ====================== DEMO PROJECT LOADER (V5.0) ======================
+# Pre-populează un proiect cu date REALISTE (bazate pe documente publice — primăria
+# Bălești, NTPEE 2018, modele CPL Concordia/UBB Cluj). Util pentru:
+#   - Demo / training utilizatori noi
+#   - Showcase platformă
+#   - Portfolio (anonimizat la export)
+@api.post("/project/gas/{subdomain}/load-demo")
+async def load_demo_subdomain(subdomain: str, user: User = Depends(get_current_user)):
+    if subdomain not in _ALLOWED_GAS_SUBDOMAINS:
+        raise HTTPException(status_code=400, detail=f"Subdomeniu necunoscut: {subdomain}")
+    proj = await _get_or_create_default_project(user.user_id)
+    data = demo_data.get_demo_data(subdomain)
+    now = datetime.now(timezone.utc).isoformat()
+    if subdomain == "bransamente":
+        await db.projects.update_one(
+            {"project_id": proj["project_id"]},
+            {"$set": {"gas_connection": data, "updated_at": now, "demo_loaded": True}},
+        )
+    else:
+        await db.projects.update_one(
+            {"project_id": proj["project_id"]},
+            {"$set": {f"gas_subdomains.{subdomain}": data, "updated_at": now, "demo_loaded": True}},
+        )
+    await db.action_logs.insert_one({
+        "log_id": new_id("log_"), "user_id": user.user_id,
+        "action": f"gas.{subdomain}.load_demo",
+        "meta": {"project_id": proj["project_id"]},
+        "created_at": now,
+    })
+    return {"subdomain": subdomain, "loaded": True, "completion": _gas_completion(data),
+            "demo_source": "Bazat pe documentații publice (primăria Bălești, NTPEE 2018, CPL Concordia, UBB Cluj)"}
+
+
+# ====================== COMPLETENESS CHECK (V5.0) ======================
+# Verificare exhaustivă: completitudine câmpuri + documente bifate + faze flux +
+# semnături atestate + certificări. Returnează checklist cu probleme și recomandări.
+def _completeness_check(proj: dict, subdomain: str) -> dict:
+    issues = []
+    warnings = []
+    completed_items = []
+
+    if subdomain == "bransamente":
+        data = proj.get("gas_connection") or {}
+    else:
+        data = (proj.get("gas_subdomains") or {}).get(subdomain, {})
+
+    if not data:
+        return {"ready": False, "score": 0,
+                "issues": [{"severity": "critical", "msg": "Nu există date pentru acest subdomeniu"}],
+                "warnings": [], "completed": []}
+
+    # Câmpuri OBLIGATORII pentru orice subdomeniu
+    must_have = [
+        ("solicitant_nume", "Numele beneficiarului"),
+        ("solicitant_cnp_cui", "CNP/CUI beneficiar"),
+        ("imobil_adresa", "Adresa imobilului"),
+        ("imobil_localitate", "Localitate imobil"),
+        ("vgd_nume", "Verificator VGD (atestat ANRE)"),
+        ("rte_nume", "Responsabil RTE (autorizat ANRE)"),
+        ("osd_denumire", "Operator distribuție (OSD)"),
+        ("proiectant_firma", "Firma proiectantă"),
+        ("mem_denumire_obiectiv", "Denumirea obiectivului (memoriu tehnic)"),
+        ("mem_categoria_importanta", "Categoria de importanță"),
+        ("mem_normativ_principal", "Normativ principal aplicat"),
+    ]
+    for k, label in must_have:
+        v = data.get(k)
+        if v in (None, "", 0, False):
+            issues.append({"severity": "critical", "msg": f"Lipsește: {label}", "field": k})
+        else:
+            completed_items.append(label)
+
+    # Documente obligatorii bifate
+    docs_required = [
+        ("doc_ci_beneficiar", "CI/Pașaport beneficiar"),
+        ("doc_extras_cf", "Extras Carte Funciară"),
+        ("doc_plan_situatie", "Plan situație (sc. 1:500)"),
+        ("doc_aviz_osd", "Aviz tehnic OSD"),
+        ("doc_memoriu_tehnic", "Memoriu tehnic"),
+    ]
+    for k, label in docs_required:
+        if not data.get(k):
+            warnings.append({"severity": "warning", "msg": f"Document neatașat: {label}", "field": k})
+        else:
+            completed_items.append(f"Doc: {label}")
+
+    # Verificare faze flux complet (dacă există)
+    flux_state = proj.get("flux_state") or {}
+    flux_completed = sum(1 for k, v in flux_state.items() if v.get("completed"))
+    if flux_completed == 0:
+        warnings.append({"severity": "info", "msg": "Niciuna din cele 7 faze din Fluxul complet nu este finalizată"})
+
+    # Score: % completion
+    total_checks = len(must_have) + len(docs_required) + 7  # 7 faze
+    passed = (len(must_have) - len([i for i in issues if i.get("field") in [m[0] for m in must_have]]) +
+              len(docs_required) - len([w for w in warnings if w.get("field") in [d[0] for d in docs_required]]) +
+              flux_completed)
+    score = round(100 * passed / total_checks, 1) if total_checks else 0
+
+    ready = len(issues) == 0 and len(warnings) < 3 and score >= 75
+
+    return {
+        "ready": ready,
+        "score": score,
+        "issues": issues,
+        "warnings": warnings,
+        "completed": completed_items,
+        "flux_completed": flux_completed,
+        "recommendation": ("✅ Dosarul este complet — gata pentru depunere la OSD."
+                          if ready else
+                          f"⚠️ Mai aveți {len(issues)} probleme critice și {len(warnings)} avertismente. "
+                          f"Vezi lista detaliată pentru remediere.")
+    }
+
+
+@api.get("/project/gas/{subdomain}/completeness")
+async def check_completeness(subdomain: str, user: User = Depends(get_current_user)):
+    if subdomain not in _ALLOWED_GAS_SUBDOMAINS:
+        raise HTTPException(status_code=400, detail="Subdomeniu necunoscut")
+    proj = await _get_or_create_default_project(user.user_id)
+    return _completeness_check(proj, subdomain)
+
+
+# ====================== PORTFOLIO EXPORT (V5.0) — pagina „Produse" ======================
+# Anonimizează datele unui proiect și le exportă ca JSON pentru showcase.
+# Date sensibile (nume beneficiar, CNP/CUI, adresă, numere aviz) → înlocuite cu
+# placeholder-e. Util pentru CV proiectant, portofoliu firmă, ofertă comercială.
+@api.get("/project/gas/{subdomain}/portfolio")
+async def export_portfolio(subdomain: str, user: User = Depends(get_current_user)):
+    if subdomain not in _ALLOWED_GAS_SUBDOMAINS:
+        raise HTTPException(status_code=400, detail="Subdomeniu necunoscut")
+    proj = await _get_or_create_default_project(user.user_id)
+    if subdomain == "bransamente":
+        data = proj.get("gas_connection") or {}
+    else:
+        data = (proj.get("gas_subdomains") or {}).get(subdomain, {})
+    if not data:
+        raise HTTPException(status_code=404, detail="Nu există date pentru acest subdomeniu")
+    anonymized = demo_data.anonymize_for_portfolio(data)
+    return {
+        "subdomain": subdomain,
+        "subdomain_label": _ALLOWED_GAS_SUBDOMAINS[subdomain],
+        "data": anonymized,
+        "export_date": datetime.now(timezone.utc).isoformat(),
+        "exported_by": "ENERGY PROJECT DESIGN SRL · platforma Energy Project Design",
+    }
+
+
+# ====================== ZIP DOSSIER EXPORT (V5.0) ======================
+# Exportă întregul dosar al unui proiect ca ZIP: JSON cu date + PDF raport +
+# eventualele documente generate. Pentru depunere completă la OSD/primărie.
+@api.get("/project/dossier/zip")
+async def export_dossier_zip(user: User = Depends(get_current_user)):
+    proj = await _get_or_create_default_project(user.user_id)
+    project_name = (proj.get("name") or "proiect").replace(" ", "_")
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        # 1) Manifest JSON cu toate datele proiectului
+        manifest = {
+            "project_id": proj.get("project_id"),
+            "name": proj.get("name"),
+            "industry": proj.get("industry"),
+            "subdomain": proj.get("subdomain"),
+            "created_at": proj.get("created_at"),
+            "updated_at": proj.get("updated_at"),
+            "gas_connection": proj.get("gas_connection"),
+            "gas_subdomains": proj.get("gas_subdomains"),
+            "flux_state": proj.get("flux_state"),
+            "calc_results": proj.get("calc_results"),
+            "exported_at": datetime.now(timezone.utc).isoformat(),
+        }
+        zf.writestr("01_manifest_proiect.json", json.dumps(manifest, ensure_ascii=False, indent=2, default=str))
+
+        # 2) Raport PDF al proiectului cu QR public
+        try:
+            verification = await verify_documentation(user)
+            now_iso = datetime.now(timezone.utc).isoformat()
+            payload_str = f"{user.user_id}|dossier_zip|{user.name}|{project_name}|{now_iso}"
+            public_hash = hashlib.sha256(payload_str.encode("utf-8")).hexdigest()
+            await db.certifications_internal.insert_one({
+                "cert_internal_id": new_id("cert_"), "user_id": user.user_id,
+                "role": "proiectant", "signer_name": user.name,
+                "document_title": f"Dosar complet — {proj.get('name')}",
+                "project_id": proj.get("project_id"), "hash": public_hash,
+                "auto_generated": True, "document_kind": "dossier_zip",
+                "created_at": now_iso,
+            })
+            verify_url = qr_generator.build_verify_url(public_hash)
+            qr_png = qr_generator.generate_verify_qr(public_hash, size_px=320)
+            pdf_bytes = pdf_export.build_project_pdf(
+                proj, calc_results=proj.get("calc_results"), verification=verification,
+                verify_qr_png=qr_png, verify_url=verify_url, verify_hash=public_hash,
+            )
+            zf.writestr("02_raport_proiect.pdf", pdf_bytes)
+        except Exception as e:
+            zf.writestr("02_raport_proiect_EROARE.txt", f"Eroare generare PDF: {e}")
+
+        # 3) Documente generate (DOCX) — ultimele 20
+        docs = await db.documents.find({"user_id": user.user_id}).sort("created_at", -1).to_list(20)
+        for i, doc in enumerate(docs, 1):
+            try:
+                docx_bytes = base64.b64decode(doc["data_b64"])
+                safe_name = doc["name"].replace("/", "_").replace("\\", "_")
+                zf.writestr(f"documente/{i:02d}_{safe_name}", docx_bytes)
+            except Exception:
+                pass
+
+        # 4) README dosar
+        readme = (
+            f"DOSAR COMPLET — {proj.get('name', 'Proiect')}\n"
+            f"=========================================\n\n"
+            f"Generat la: {datetime.now(timezone.utc).isoformat()}\n"
+            f"Proiectant: {user.name} ({user.company or 'firmă neînregistrată'})\n"
+            f"Platformă: Energy Project Design (https://design-energy.emergent.host)\n\n"
+            f"Conținut:\n"
+            f"  01_manifest_proiect.json — toate datele proiectului în format JSON\n"
+            f"  02_raport_proiect.pdf — raport sumar A4 cu QR verificare publică\n"
+            f"  documente/ — documente DOCX generate (ultimele 20)\n\n"
+            f"Verificare autenticitate: scanați QR-ul din raportul PDF sau accesați\n"
+            f"https://design-energy.emergent.host/verify/<hash>\n"
+        )
+        zf.writestr("00_README.txt", readme)
+
+    await db.action_logs.insert_one({
+        "log_id": new_id("log_"), "user_id": user.user_id, "action": "dossier.zip_export",
+        "meta": {"project_id": proj.get("project_id")},
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    })
+
+    buf.seek(0)
+    return Response(
+        content=buf.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": f'attachment; filename="dossier_{project_name}.zip"'},
+    )
+
+
 # ====================== CERTIFICATIONS ======================
 @api.post("/certifications", response_model=Certification)
 async def create_certification(payload: CertificationCreate, user: User = Depends(get_current_user)):
@@ -1732,7 +1974,7 @@ async def get_vision(user: User = Depends(get_current_user)):
 # ====================== ROOT ======================
 @api.get("/")
 async def root():
-    return {"app": "Energy Project Design Services", "version": "4.12", "status": "ok"}
+    return {"app": "Energy Project Design Services", "version": "5.0", "status": "ok"}
 
 
 app.include_router(api)

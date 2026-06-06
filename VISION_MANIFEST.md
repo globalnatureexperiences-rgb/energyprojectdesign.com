@@ -494,6 +494,109 @@ PAS 7: Flux cap-coadă (variabil per țară: ANRE → ANRE+ISC RO; OFGEM UK; CRE
 - 🟡 **Replicare cadru legal exhaustiv** pe industriile rămase după gaze (electric, apă, etc.)
 
 
+### v1.9.0 (2026-06-06 09:25 UTC) — V5.0: PAGINA PRODUSE + DEMO REAL + COMPLETENESS + ZIP + EXTENDED FIELDS (APPEND)
+**ADĂUGAT (cerere extensivă utilizator în această sesiune):**
+
+#### A) DEEP WEB SEARCH — REZULTATE FOLOSITE PENTRU IMPLEMENTARE
+Surse consultate (10+ documente reale): NTPEE 2018 Ord. ANRE 89, HG 907/2016, CPL Concordia memoriu model, primăria Bălești, UBB Cluj polietilenă PT, Distrigaz Sud documentare, Transgaz Vadu-T1, e-constructinstal, instalatiidegaze.ro, Scribd templates.
+
+**Date extrase și aplicate:**
+- Structuri memoriu tehnic ANRE-conform (12 capitole reale)
+- Câmpuri specifice per subdomeniu (debit pe stradă pentru extinderi, coloane+aparate per cameră pentru instalații utilizare, VAN/IRR/payback HG 907/2016 pentru fezabilitate, inventar existent + metode pose pentru modernizări)
+- Valori reale dropdown-uri (toate metoda de pose Pipe Bursting, HDD, Relining pentru modernizări; OSD-uri reale; categorii ANRE)
+
+#### B) PAGINA „PRODUSE" — NOUĂ SECȚIUNE (cerere directă user „pagina în Produse + export documente secretizate cu rolul de prezentare")
+**Implementat la `/produse` cu vizibilitate în sidebar sub Documentație:**
+
+1. **Portfolio Export anonimizat** — endpoint `GET /api/project/gas/{subdomain}/portfolio`:
+   * Datele sensibile (nume beneficiar, CNP/CUI, adresă, numere aviz, contact, VGD/RTE nume real) → înlocuite cu placeholder-e profesionale: `[Beneficiar anonimizat]`, `***`, `[Adresă confidențială]`, `DGSR-AT-****/*****`
+   * Date publice PĂSTRATE (OSD, normative aplicabile, categorie importanță, soluție tehnică, dimensiuni, puteri) — dovedesc expertiza fără a divulga clientul
+   * Disclaimer portofoliu automat inclus
+   * Download JSON portfolio cu un click
+   * Use case: CV proiectant, ofertă comercială, showcase firmă, prezentare publică
+
+2. **Dosar ZIP complet pentru depunere reală** — endpoint `GET /api/project/dossier/zip`:
+   * Manifest JSON cu toate datele
+   * Raport PDF cu QR verificare publică
+   * Documente DOCX generate (ultimele 20)
+   * README cu instrucțiuni
+   * Use case: depunere la OSD/primărie pentru cerere racordare reală
+
+#### C) DEMO PROJECT LOADER (cerere directă user „simulează completarea unui proiect tehnic identic cu cel găsit pe net")
+**Endpoint `POST /api/project/gas/{subdomain}/load-demo`:**
+- Pre-populează cu date REALISTE inspirate din proiectele publice studiate
+- 5 funcții demo dedicate per subdomeniu:
+  * `demo_bransament_complet()` — caz tipic casnic (Aleea Trandafirilor 27, DN 32, PE100, G-4, 94% completare)
+  * `demo_instalatie_utilizare()` — coloane interioare casă P+1E
+  * `demo_extindere()` — cartier nou Râureni, PRIMĂRIA ZÂMBETUL, 1.85 km DN 110, 99 branșamente, FOH la traversare râu
+  * `demo_studiu_fezabilitate()` — comuna Zâmbetul (4500 locuitori), 2 variante, VAN 1.24M EUR, IRR 8.7%, PNRR-C5 60% finanțare
+  * `demo_modernizare()` — Calea Vitan 580m oțel→PE100 prin Pipe Bursting, by-pass temporar pentru 67 consumatori
+- Toate datele bazate pe NTPEE 2018, modele publice, OSD-uri reale, normative actuale
+
+#### D) COMPLETENESS CHECKER (cerere user „verificator completitudine documentație")
+**Endpoint `GET /api/project/gas/{subdomain}/completeness`:**
+- Verifică 11 câmpuri obligatorii (solicitant, imobil, VGD, RTE, OSD, proiectant, memoriu tehnic)
+- 5 documente obligatorii bifate (CI, CF, plan situație, aviz OSD, memoriu)
+- 7 faze din Fluxul complet
+- Returnează: score % + listă issues critice + warnings + recomandare automată
+- UI panou drept pe pagina Produse: progress bar verde/amber, listă verificări trecute, probleme critice cu icon roșu
+
+#### E) CÂMPURI SPECIFICE EXTINSE PER SUBDOMENIU
+**Pentru toate 4 subdomenii rămase (Extinderi, Instalații utilizare, Studii fezabilitate, Modernizări) — câmpuri reale extrase din web search:**
+
+- **Extinderi** (+10 câmpuri): tip racord (T/derivație/SRM), diametre ramificații, străzi acoperite, traversări drum/râu, foraj orizontal dirijat, nr. branșamente generate
+- **Instalații utilizare** (+11 câmpuri): nr. coloane, poziție coloane, diametre derivații, tip îmbinări (sudate/filetate/sertizate/lipite), mod montaj, robineți secționare, tipuri centrală (condensare/tiraj forțat etc.), puteri unitare per aparat
+- **Studii fezabilitate** (+13 câmpuri): populație zonă, nr gospodării, grad racordare estimat, 2 variante cu cost/lungime/descriere, recomandare, VAN/IRR/rată actualizare/payback/durată/cost unitar, surse finanțare (PNRR-C5/buget OSD/beneficiari)
+- **Modernizări** (+12 câmpuri): an PIF existent, material existent (oțel/fontă/PE63/PE80), stare actuală (bună/medie/critică), defecte identificate, metoda pose (șanț/cracking/HDD/relining), soluție by-pass, nr. consumatori afectați, durată întrerupere
+
+Total câmpuri per subdomeniu acum: **~150-170** (de la ~110 în V4.12).
+
+#### F) URMĂTOAREA META-VIZIUNE EXTINSĂ (cerință user reafirmată: „acest model să stea la baza fiecărei industrii din fiecare țară")
+
+**Proces de adăugare a unei noi industrii / țări (V5.0+):**
+```
+PAS 1: Web search profund cu 3-5 query-uri pentru:
+       - normative aplicabile (RO/EU/UK/US)
+       - documente reale publicate
+       - formulare oficiale ale autorităților
+       - exemple de proiecte tehnice complete
+
+PAS 2: Identificare CAPITOLE obligatorii din documentațiile reale (12-15 capitole standard)
+
+PAS 3: Extragere DATE VARIABILE per capitol (~100-200 câmpuri per subdomeniu)
+
+PAS 4: Mapare 1:1: câmpuri site → placeholder-e DOCX → secțiuni UI
+
+PAS 5: Validări specifice (CNP/CUI RO, VAT EU, EIN US, SIRET FR, BvD pentru Germania)
+
+PAS 6: Demo data realist (3-5 proiecte tipice bazate pe surse publice)
+
+PAS 7: Flux cap-coadă specific (RO: ANRE+ISC; UK: OFGEM+HSE; FR: CRE+RTE)
+
+PAS 8: Portfolio export anonimizat (același mecanism universal)
+
+PAS 9: Completeness checker per țară (reguli locale)
+
+PAS 10: Sitemap.xml + SEO localizat per limbă
+```
+
+**Industrii viitoare prioritizate (cu estimare timp):**
+- 🇷🇴 **Energie electrică** (5-7h backend + 8-10h frontend) — următoarea după gaze
+- 🇷🇴 **Apă-canal** (4-6h)
+- 🇷🇴 **Termice / HVAC** (4-6h)
+- 🇷🇴 **Construcții civile** (8-12h, mai complex)
+- 🇷🇴 **Telecom** (3-4h)
+- 🇷🇴 **FV / energie regenerabilă** (5-7h)
+- 🇪🇺 EU variante (V5.5+, după i18n)
+
+#### G) RAMNESC PENTRU IMPLEMENTARE VIITOARE
+- 🟡 Template-uri DOCX cu placeholder-e mapate (14-20h)
+- 🟡 i18n RO→EN
+- 🟡 Replicare pe celelalte industrii (gaze ESTE pilot complet acum)
+- 🟡 Stripe live + .eu.org aprobare
+
+
+
       },
       {
         name: "Is append-only?",

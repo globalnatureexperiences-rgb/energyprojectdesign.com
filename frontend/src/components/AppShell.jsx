@@ -7,7 +7,7 @@ import {
   LayoutDashboard, ClipboardList, Settings2, Calculator, FileText, FileCheck2,
   Stamp, ShieldCheck, Mail, BadgeCheck, GaugeCircle, CreditCard, Settings, LogOut,
   Sparkles, Wrench, ListChecks, Flame, ChevronRight, ChevronDown, FolderKanban, Github,
-  Factory, Workflow, Network, FileSearch, RefreshCcw, Route, Menu, X,
+  Factory, Workflow, Network, FileSearch, RefreshCcw, Route, Menu, X, Package,
 } from 'lucide-react';
 
 /**
@@ -54,6 +54,7 @@ const SECTIONS = [
   {
     title: 'Documentație',
     items: [
+      { to: '/produse',     label: 'Produse & Portfolio', icon: Package,     tid: 'nav-produse' },
       { to: '/templates',   label: 'Șabloane',            icon: FileText,    tid: 'nav-templates' },
       { to: '/documents',   label: 'Documente',           icon: FileCheck2,  tid: 'nav-documents' },
       { to: '/stamps',      label: 'Ștampile',            icon: Stamp,       tid: 'nav-stamps' },
@@ -139,7 +140,7 @@ function SidebarContent({ user, logout, navigate, location, onCloseMobile }) {
           </div>
           <div>
             <div className="font-bold tracking-tight text-[15px] leading-tight">Energy Project<span className="text-[#FFB300]"> Design</span></div>
-            <div className="text-[9px] uppercase tracking-[0.22em] text-gray-500 mt-0.5">v4.12 · Services</div>
+            <div className="text-[9px] uppercase tracking-[0.22em] text-gray-500 mt-0.5">v5.0 · Services</div>
           </div>
         </Link>
         {onCloseMobile && (

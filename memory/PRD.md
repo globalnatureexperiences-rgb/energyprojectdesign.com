@@ -258,3 +258,28 @@ B2B SaaS for Romanian engineering documentation, starting with **gas naturale** 
 | SEO sitemap + Open Graph | **3x** | ✅ DONE |
 | Deploy pe live V4.11+ | **3x** | ⚠️ ACȚIUNE USER (butonul Deploy din Emergent UI) |
 | Domeniu `.eu.org` gratis | 2x | ⚠️ ACȚIUNE USER (nic.eu.org, ~7 zile aprobare) |
+
+
+## V5.0 — Pagina Produse + Demo real + Completeness + ZIP + Extended fields (2026-06-06)
+**Cerere user: „pagina Produse export documente secretizate + deep search 4 subramuri + simulare proiect + funcții lipsă":**
+
+### Implementat (MARE)
+- ✅ **Deep web search** (10+ surse reale): NTPEE 2018, HG 907/2016, CPL Concordia, primăria Bălești, UBB Cluj, Distrigaz Sud, Transgaz → date extras pentru toate subdomeniile
+- ✅ **+46 câmpuri specifice noi** (Extinderi +10, Instalații utilizare +11, Studii fezabilitate +13, Modernizări +12)
+- ✅ **Pagina „Produse"** (`/produse`) cu 5 tab-uri subdomenii, portfolio anonimizat, completeness checker, demo loader, ZIP download
+- ✅ **Demo Project Loader** (5 funcții — `demo_data.py`):
+  * Branșamente: 94% completare instant (Aleea Trandafirilor 27, DN 32, G-4)
+  * Studii fezabilitate: comuna Zâmbetul cu VAN 1.24M EUR, IRR 8.7%, PNRR-C5 60%
+  * Modernizări: Pipe Bursting pe Calea Vitan
+- ✅ **Completeness Checker** — score% + issues critice + warnings + 16+ verificări
+- ✅ **Portfolio anonymization** — date sensibile → placeholder-e, info publică păstrată
+- ✅ **ZIP Dossier Export** — manifest JSON + raport PDF cu QR + DOCX-uri + README (testat: 14 KB)
+- ✅ **VISION v1.9.0** APPEND cu META-VIZIUNE 10-pași pentru orice industrie/țară viitoare
+- ✅ Bump versiune **4.12 → 5.0** (major release)
+- ✅ 38 backup-uri în această sesiune
+
+### Endpoint-uri noi V5.0
+- `POST /api/project/gas/{subdomain}/load-demo` — încarcă date demo
+- `GET /api/project/gas/{subdomain}/completeness` — verificare completitudine
+- `GET /api/project/gas/{subdomain}/portfolio` — date anonimizate
+- `GET /api/project/dossier/zip` — descarcă tot proiectul ca ZIP

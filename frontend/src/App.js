@@ -35,6 +35,7 @@ import GasConnection from './pages/GasConnection';
 import GasSubdomain from './pages/GasSubdomain';
 import GasFluxComplet from './pages/GasFluxComplet';
 import IndustriiGaze from './pages/IndustriiGaze';
+import Produse from './pages/Produse';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -70,6 +71,7 @@ function AppRouter() {
       <Route path="/industrii/gaze" element={<ProtectedRoute><IndustriiGaze /></ProtectedRoute>} />
       <Route path="/industrii/gaze/flux-complet" element={<ProtectedRoute><GasFluxComplet /></ProtectedRoute>} />
       <Route path="/industrii/gaze/:subdomain" element={<ProtectedRoute><GasSubdomain /></ProtectedRoute>} />
+      <Route path="/produse" element={<ProtectedRoute><Produse /></ProtectedRoute>} />
       {/* Backward-compat: vechea rută /gaze/bransamente redirectează la noua structură */}
       <Route path="/gaze/bransamente" element={<Navigate to="/industrii/gaze/bransamente" replace />} />
       <Route path="/verifica" element={<ProtectedRoute><Verification /></ProtectedRoute>} />
