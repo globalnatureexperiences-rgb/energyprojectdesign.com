@@ -310,3 +310,29 @@ B2B SaaS for Romanian engineering documentation, starting with **gas naturale** 
 - **Soluția gratuită**: Push GitHub din contul curent → Login pe contul vechi → Pull din GitHub → Re-deploy (păstrează URL-ul fără cost)
 - Deploy nou din cont curent: $20 = 100 credite minim
 - Re-deploy/rollback: fără cost suplimentar
+
+
+## V5.2 — Cerințe memorate (pentru implementare în sesiunea următoare)
+**User a cerut explicit (memorat în VISION v1.11.0 și HANDOFF_FOR_NEXT_EMERGENT.md):**
+
+### Features de implementat (P0-P2 prioritizate)
+- **P0**: Setări implicite proiectant (`/settings/defaults`) — ștampilă olograf, atestat ANRE, recipienți standard per categorie (primării/OSD/verificator/ISC/intern), template email
+- **P0**: Butoane inline pe fiecare fază Flux: 🖨 Print + ✍ Stamp + 📧 Send (cu email-uri nelimitate)
+- **P0**: Endpoint `POST /api/project/phase/{key}/send` cu modal recipienți (preluați din defaults)
+- **P0**: Plan PRO (+100 EUR/lună, total ~400 EUR) cu feature gate
+- **P1**: Database proiecte (`/projects-database`) cu metadata (nr proiect, beneficiar, adresă, dată, serie avize cu import automat)
+- **P1**: Bulk generate (PRO only) — toate 79 doc într-un ZIP
+- **P1**: Auto-nr proiect (EPD-2026/NNNN)
+- **P2**: Auto-sign olograf + digital (PRO)
+- **P2**: Verificator role
+- **P2**: Multi-user collaboration cu role
+
+### Productivitate țintă (user)
+- **20-50 proiecte/zi** prin setări memorate + bulk operations
+- Trimitere inteligentă cu recipienți alocați per fază sau prin defaults
+
+### Push GitHub instruction
+**User trebuie să apese butonul „Save to GitHub" din input chat** pentru a face push V5.1 → repo `dragosserban95/Energy-Project-Design`. Apoi pe contul vechi (cel cu deploy) face Pull + Re-deploy GRATIS.
+
+### HANDOFF pregătit
+`/app/HANDOFF_FOR_NEXT_EMERGENT.md` actualizat cu tot stack-ul, endpoint-urile, rutele, backlog V5.2 — gata pentru import în cont Emergent nou.

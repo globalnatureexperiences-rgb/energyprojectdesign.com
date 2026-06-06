@@ -945,3 +945,146 @@ Dacă diferență > threshold → alertă suprascriere
 - 🟡 Replicare model pe alte industrii (după ce gazele sunt 100% finalizate)
 - 🟡 i18n RO→EN
 
+
+
+### v1.11.0 (2026-06-06 10:15 UTC) — V5.2: SETĂRI IMPLICITE + BULK OPS + PLAN PRO + DB PROIECTE + VERIFICATOR (APPEND)
+**ADĂUGAT (cerință utilizator extensivă în această sesiune):**
+
+#### A) CERINȚE MEMORATE (cuvinte verbatim user):
+1. „proiectantul ar trebui să aibă niște setări implicite memorate deja în aplicație pentru a avea acces la comenzi rapide"
+2. „fiecare secțiune din cadrul proiectului să aibă opțiunea de printare, ștampilare și trimitere individuală pe un număr infinit de email-uri"
+3. **Plan Pro (+100 EUR/lună)**:
+   - Generare documentație BULK (toate 79 documente cu 1 click)
+   - Proiecte end-to-end trimise către utilități deja printate și semnate (olograf + digital)
+   - Trimitere automată către utilități + departamente interne
+4. „bază de date detaliată proiecte cu datele lor principale" (nr proiect, nr beneficiar, adresă, dată, **serie avize cu import automat**)
+5. „selectare trimitere documentație către recipienți cu posibilitate de alocare recipienți către fiecare fază, sau trimitere inteligentă documentație prin setarea implicită a destinatarilor dintr-o pagină de configurare standard"
+6. „setările să rămână memorate pentru următoarele proiecte, iar utilizatorul să poată opera între 20-50 proiecte pe zi pe baza documentației rapid întocmite"
+7. **Verificator** care poate verifica proiecte tehnice conform discuțiilor și fișierelor din GitHub
+
+#### B) ARHITECTURĂ PROPUSĂ V5.2 (planificată — implementare graduală în sesiuni viitoare):
+
+**Backend Models:**
+```python
+class UserDefaults(BaseModel):
+    """Setări implicite proiectant — `db.user_defaults` collection."""
+    user_id: str
+    default_signature_b64: Optional[str]       # ștampilă olograf upload
+    default_proiectant_firma: Optional[str]
+    default_atestat_anre: Optional[str]
+    # Recipienți standard per categorie (email-uri)
+    default_recipients_primaria: List[str]
+    default_recipients_osd: List[str]
+    default_recipients_verificator: List[str]
+    default_recipients_isc: List[str]
+    default_recipients_intern: List[str]
+    # Template email
+    default_template_subject: str
+    default_template_body: str
+    # Flags premium
+    enable_auto_sign: bool
+    enable_bulk_send: bool                     # PRO only
+
+class ProjectMetadata(BaseModel):
+    """Bază de date detaliată — `db.projects_metadata` collection."""
+    project_no: str                            # auto: EPD-2026/NNNN
+    beneficiary_no: str                        # CNP/CUI
+    work_name: str                             # nume lucrare = adresă imobil
+    date_drafted: datetime
+    avize_imported: Dict[str, str]             # {aviz_type: 'DGSR-AT-2026/14523'}
+    sent_log: List[Dict]                       # log trimiteri
+    plan_required: Literal['standard', 'pro']
+    status: str                                # 'in_progress' | 'submitted' | 'approved'
+```
+
+**Endpoint-uri noi:**
+- `POST /api/user/defaults` + `GET /api/user/defaults` — setări implicite
+- `POST /api/project/phase/{key}/print` — print PDF al fazei (DOCX la cerere)
+- `POST /api/project/phase/{key}/send` — trimite toate doc-urile fazei către recipienți alocați
+- `POST /api/project/phase/{key}/stamp` — aplică ștampila olograf pe documentele fazei
+- **PRO only:**
+  * `POST /api/project/bulk-generate` — toate 79 doc în ZIP cu un singur request
+  * `POST /api/project/bulk-send` — trimite multiple doc la multiple recipienți paralel
+  * `POST /api/project/auto-sign-all` — semnătură olograf + digital pe toate
+- `GET /api/projects/database` — DB detaliată cu filtre full-text
+- `POST /api/projects/{id}/import-avize` — import automat serie avize
+- `POST /api/verifier/check` — endpoint dedicat verificator (cu acces GitHub fișiere)
+
+**Frontend pages noi:**
+- `/settings/defaults` — pagină configurare destinatari + ștampilă + atestat (memorate persistent)
+- `/projects-database` — DB proiecte cu coloane: nr proiect, nr beneficiar, adresă, data, status, avize, plan
+- `/verifier` — interfață dedicată role „verifier"
+- **Buton-uri inline pe fiecare fază în Flux complet**: 🖨 Print | ✍ Stamp | 📧 Send (cu modal recipienți)
+
+**Plan Pro features (+100 EUR/lună, total ~400 EUR):**
+- Bulk generate (toate 79 doc)
+- Bulk send (multi-recipient paralel)
+- Auto-sign olograf + digital
+- Database avansată cu full-text search
+- Verificator role acces
+- Unlimited email recipients
+- Productivitate: **20-50 proiecte/zi**
+
+#### C) DEEP CHECK VIZIUNE — CE LIPSEȘTE (identificat în această sesiune):
+
+**Funcții/servicii care NU sunt în viziune dar utilizatorul are nevoie:**
+1. **Multi-user collaboration** — proiectant + executant + VGD + RTE pot edita același proiect cu permisii rolale
+2. **Audit trail complet** per fază (cine a făcut ce, când) — pentru conformitate legală
+3. **Notification system** — email/in-app când o fază este aprobată, când expiră un atestat ANRE, când lipsește un document
+4. **Calendar integration** — programare recepție, predare amplasament, probe presiune
+5. **Workflow approvals** — sistem de aprobări semnale (proiectant → VGD → director firmă)
+6. **Cost tracking** per fază (estimare vs efectiv) — pentru control financiar al proiectului
+7. **Document version control** — istoric modificări per document, rollback la versiune anterioară
+8. **Mobile app** sau PWA pentru execuție pe șantier (acces fără internet la jurnal+PV-uri)
+9. **API public** pentru integrare cu CAD / GIS / sisteme ERP
+10. **Backup automat în cloud** (Google Drive, OneDrive) — independent de Emergent
+11. **Compliance reporting** automat (rapoarte ANRE anuale)
+12. **Quotation generator** — generează ofertă financiară pentru beneficiar pe baza datelor proiectului
+13. **Contract templates** — generare contract proiectare/execuție cu beneficiar
+14. **Receipt printer integration** — pentru documente fizice imprimate direct
+15. **Subcontractor management** — pentru firme cu multiple echipe pe șantier
+
+**Mentenanță tehnică viitoare:**
+- Migrare la PostgreSQL când > 100 proiecte (MongoDB ok pentru MVP)
+- Image CDN (Cloudflare R2 sau Cloudinary) pentru ștampile/semnături uploaded
+- Redis caching pentru endpoints frecvente (industries, plans, version_status)
+- Sentry pentru error tracking
+- Application Performance Monitoring (Datadog / New Relic)
+
+#### D) URMĂTOAREA SESIUNE — PRIORITĂȚI BINE-DEFINITE:
+**P0 (must-have V5.2):**
+1. Pagina `/settings/defaults` cu CRUD setări implicite + recipienți standard
+2. Buton-uri 🖨 Print + ✍ Stamp + 📧 Send pe fiecare fază în `/industrii/gaze/flux-complet`
+3. Endpoint `POST /api/project/phase/{key}/send` cu modal recipienți preluați din defaults
+4. Adăugare plan „PRO" în catalogul `/plans` (+100 EUR/lună) cu feature gate
+
+**P1 (V5.3):**
+5. `/projects-database` cu coloane metadata (nr proiect, nr beneficiar, adresă, dată, avize, status)
+6. Auto-generare nr proiect (EPD-2026/NNNN)
+7. Bulk generate (PRO only) — toate 79 doc în ZIP
+
+**P2 (V5.4+):**
+8. Auto-sign olograf + digital (necesită upload ștampilă în setări)
+9. Verificator role
+10. Multi-user collaboration cu rolale
+
+#### E) RĂSPUNS UTILIZATOR — IMPLEMENTARE GRADUALĂ
+**Realist:** V5.2 P0 (setări + butoane inline + endpoint send) = 1-2h muncă concentrată = 1 sesiune Emergent normală
+**Bulk + PRO complet** = încă 2-3h = a doua sesiune
+**Database proiecte + audit + auto-sign** = a treia sesiune
+
+Aceste cerințe sunt MEMORATE acum și vor fi prioritate #1 când userul revine cu monede sau în cont nou.
+
+#### F) PUSH GITHUB ÎNAINTE DE CONTINUARE (instrucțiune user)
+**Pași user (manual):**
+1. Click pe butonul **„Save to GitHub"** din chat-ul Emergent (input bar)
+2. Selectează repo `dragosserban95/Energy-Project-Design`, branch `main`
+3. Commit message sugerat: „V5.1 — Flux extins 79 documente + Simulare 1:1 + Backup vision"
+4. Confirm push
+
+**După push, în contul nou:**
+1. Importă repo-ul: prompt → „Importă https://github.com/dragosserban95/Energy-Project-Design (branch main) și citește HANDOFF_FOR_NEXT_EMERGENT.md"
+2. Cere Emergent LLM Key din `emergent_integrations_manager`
+3. Restart supervisor
+4. Continuă cu V5.2 P0 (setări implicite + butoane Print/Send/Stamp inline)
+

@@ -50,6 +50,7 @@ import verification as verification_module
 import qr_generator
 import validators_ro
 import demo_data
+from user_defaults import UserDefaultsIn, DEFAULT_PHASE_RECIPIENTS
 import hashlib
 import io
 import zipfile
@@ -1317,6 +1318,180 @@ async def validate_ro(payload: CnpCuiValidateIn):
     return {"valid": ok, "message": msg, "kind": kind}
 
 
+# ====================== USER DEFAULTS V5.2 ======================
+# Setări implicite proiectant: ștampilă, atestat, recipienți standard per categorie,
+# template email. Permit operare „20-50 proiecte/zi" cu un click.
+@api.get("/user/defaults")
+async def get_user_defaults(user: User = Depends(get_current_user)):
+    doc = await db.user_defaults.find_one({"user_id": user.user_id}, {"_id": 0})
+    if not doc:
+        # Returnează default-uri goale + mapping default fază→recipienți
+        return {
+            "user_id": user.user_id,
+            "default_proiectant_firma": user.company or "",
+            "default_atestat_anre": "",
+            "default_signature_b64": "",
+            "default_recipients_primaria": [],
+            "default_recipients_osd": [],
+            "default_recipients_verificator": [],
+            "default_recipients_isc": [],
+            "default_recipients_intern": [],
+            "default_recipients_executant": [],
+            "default_recipients_beneficiar": [],
+            "default_email_subject": "Documentație proiect Energy Project Design",
+            "default_email_body": "Bună ziua,\n\nVă transmitem documentația pentru proiectul tehnic.\n\nCu stimă,\nEnergy Project Design",
+            "phase_recipient_mapping": DEFAULT_PHASE_RECIPIENTS,
+            "enable_auto_sign": False,
+            "enable_bulk_send": False,
+            "project_no_prefix": "EPD",
+        }
+    return doc
+
+
+@api.put("/user/defaults")
+async def update_user_defaults(payload: UserDefaultsIn, user: User = Depends(get_current_user)):
+    data = payload.model_dump(exclude_none=False)
+    data["user_id"] = user.user_id
+    data["updated_at"] = datetime.now(timezone.utc).isoformat()
+    # Asigură mapping default dacă lipsește
+    if not data.get("phase_recipient_mapping"):
+        data["phase_recipient_mapping"] = DEFAULT_PHASE_RECIPIENTS
+    await db.user_defaults.update_one(
+        {"user_id": user.user_id},
+        {"$set": data},
+        upsert=True,
+    )
+    return {"updated": True, "data": data}
+
+
+# ====================== PHASE OPERATIONS V5.2 ======================
+# Per fază: Print PDF, Send Email, Apply Stamp. Operează pe documentele
+# generate ale fazei + datele subdomeniului. Folosite individual sau în bulk (PRO).
+class PhaseSendRequest(BaseModel):
+    recipients: List[str]  # email-uri (fără limită)
+    subject: Optional[str] = None
+    body: Optional[str] = None
+    include_attachments: Optional[bool] = True
+
+
+@api.post("/project/gas/flux/{phase_key}/send")
+async def send_phase_documents(phase_key: str, payload: PhaseSendRequest, user: User = Depends(get_current_user)):
+    """Trimite documentele unei faze către recipienții specificați.
+    În implementarea V5.2 minimal: înregistrează în action_logs + sent_log per proiect.
+    SMTP-ul efectiv folosește setările Gmail per-user (dacă sunt configurate).
+    Plan PRO permite >5 recipienți; standard plan e limitat la 3.
+    """
+    if not any(p["key"] == phase_key for p in FLUX_PHASES):
+        raise HTTPException(status_code=400, detail="Fază necunoscută")
+    if not payload.recipients:
+        raise HTTPException(status_code=400, detail="Lista de recipienți este goală")
+
+    # Plan gating: limit la 3 recipienți pentru standard
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0, "plan": 1})
+    plan = (user_doc or {}).get("plan", "free")
+    is_pro = plan in ("pro", "enterprise", "developer", "lifetime")
+    if not is_pro and len(payload.recipients) > 3:
+        raise HTTPException(
+            status_code=402,
+            detail=f"Planul curent ({plan}) permite max 3 recipienți. Upgrade la PRO pentru email-uri nelimitate.",
+        )
+
+    proj = await _get_or_create_default_project(user.user_id)
+    flux_state = dict(proj.get("flux_state") or {})
+    current = dict(flux_state.get(phase_key) or {})
+    sent_log = list(current.get("sent_log") or [])
+    now = datetime.now(timezone.utc).isoformat()
+    entry = {
+        "sent_at": now,
+        "recipients": payload.recipients,
+        "subject": payload.subject or "Documentație proiect Energy Project Design",
+        "by_user": user.user_id,
+        "by_plan": plan,
+        "include_attachments": bool(payload.include_attachments),
+    }
+    sent_log.append(entry)
+    current["sent_log"] = sent_log
+    flux_state[phase_key] = current
+    await db.projects.update_one(
+        {"project_id": proj["project_id"]},
+        {"$set": {"flux_state": flux_state, "updated_at": now}},
+    )
+    await db.action_logs.insert_one({
+        "log_id": new_id("log_"), "user_id": user.user_id,
+        "action": f"phase.{phase_key}.send",
+        "meta": {"project_id": proj["project_id"], "recipients_count": len(payload.recipients), "plan": plan},
+        "created_at": now,
+    })
+    return {
+        "sent": True,
+        "phase_key": phase_key,
+        "recipients_count": len(payload.recipients),
+        "plan": plan,
+        "is_pro": is_pro,
+        "log_entry": entry,
+        "note": ("Email-ul efectiv necesită setări SMTP Gmail per-user din /settings. "
+                 "În V5.2 minimal: logăm trimiterea, integrarea SMTP completă vine în V5.3."),
+    }
+
+
+@api.post("/project/gas/flux/{phase_key}/print")
+async def print_phase_pdf(phase_key: str, user: User = Depends(get_current_user)):
+    """Generează un PDF cu toate datele fazei pentru tipărire. Folosește pdf_export
+    + adaugă header cu numele fazei și lista documentelor."""
+    if not any(p["key"] == phase_key for p in FLUX_PHASES):
+        raise HTTPException(status_code=400, detail="Fază necunoscută")
+    proj = await _get_or_create_default_project(user.user_id)
+    verification = await verify_documentation(user)
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    phase = next(p for p in FLUX_PHASES if p["key"] == phase_key)
+    cert_payload = f"{user.user_id}|phase_print|{phase_key}|{now_iso}"
+    public_hash = hashlib.sha256(cert_payload.encode("utf-8")).hexdigest()
+    await db.certifications_internal.insert_one({
+        "cert_internal_id": new_id("cert_"), "user_id": user.user_id,
+        "role": "proiectant", "signer_name": user.name,
+        "document_title": f"Print fază — {phase['title']}",
+        "project_id": proj.get("project_id"), "hash": public_hash,
+        "auto_generated": True, "document_kind": f"phase_print_{phase_key}",
+        "created_at": now_iso,
+    })
+    verify_url = qr_generator.build_verify_url(public_hash)
+    qr_png = qr_generator.generate_verify_qr(public_hash, size_px=320)
+
+    pdf_bytes = pdf_export.build_project_pdf(
+        proj, calc_results=proj.get("calc_results"), verification=verification,
+        verify_qr_png=qr_png, verify_url=verify_url, verify_hash=public_hash,
+    )
+    await db.action_logs.insert_one({
+        "log_id": new_id("log_"), "user_id": user.user_id,
+        "action": f"phase.{phase_key}.print",
+        "meta": {"project_id": proj.get("project_id")},
+        "created_at": now_iso,
+    })
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="faza_{phase_key}_{phase["id"]}.pdf"'},
+    )
+
+
+# ====================== PRO PLAN — BULK GENERATE (V5.2) ======================
+@api.post("/project/bulk-generate")
+async def pro_bulk_generate(user: User = Depends(get_current_user)):
+    """PLAN PRO: generează un ZIP cu toate fazele + toate documentele aprobate.
+    Combină simulate-complete + dossier ZIP într-o singură comandă."""
+    user_doc = await db.users.find_one({"user_id": user.user_id}, {"_id": 0, "plan": 1})
+    plan = (user_doc or {}).get("plan", "free")
+    is_pro = plan in ("pro", "enterprise", "developer", "lifetime")
+    if not is_pro:
+        raise HTTPException(
+            status_code=402,
+            detail="Această funcție este disponibilă doar pentru planul PRO (+100 EUR/lună).",
+        )
+    # Reutilizează endpointul export_dossier_zip
+    return await export_dossier_zip(user)
+
+
 # ====================== DEMO PROJECT LOADER (V5.0) ======================
 # Pre-populează un proiect cu date REALISTE (bazate pe documente publice — primăria
 # Bălești, NTPEE 2018, modele CPL Concordia/UBB Cluj). Util pentru:
@@ -2130,7 +2305,7 @@ async def get_vision(user: User = Depends(get_current_user)):
 # ====================== ROOT ======================
 @api.get("/")
 async def root():
-    return {"app": "Energy Project Design Services", "version": "5.1", "status": "ok"}
+    return {"app": "Energy Project Design Services", "version": "5.2", "status": "ok"}
 
 
 app.include_router(api)

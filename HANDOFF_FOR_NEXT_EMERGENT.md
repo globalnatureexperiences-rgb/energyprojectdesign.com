@@ -1,393 +1,258 @@
-# 🛟 HANDOFF — Energy Project Design Services
-**Snapshot generated:** 2026-06-06 01:06 UTC
-**Source repo:** https://github.com/dragosserban95/Energy-Project-Design (branch `main`)
-**Preview (current Emergent session):** https://template-stamp-hub.preview.emergentagent.com
-**Production target:** https://energy-project-design-services.onrender.com
+# HANDOFF FOR NEXT EMERGENT ACCOUNT — V5.1+
+**Data export:** 6 iunie 2026
+**Versiune curentă:** 5.1
+**Proprietar:** dragosserban95@gmail.com
+**Repo public:** https://github.com/dragosserban95/Energy-Project-Design (branch `main`)
+**URL live (cont anterior):** https://design-energy.emergent.host
 
 ---
 
-## 📌 Pentru noul utilizator Emergent — cum continui de aici
+## CE FAC ATUNCI CÂND PRIMESC ACEST FIȘIER ÎNTR-UN CONT NOU
 
-Pasul 1. Creează un task nou în Emergent (cont gratuit OK).
-Pasul 2. În prompt, lipește acest mesaj:
+### 1. Importă repo-ul în noul cont
+```
+Importă https://github.com/dragosserban95/Energy-Project-Design (branch main)
+Citește HANDOFF_FOR_NEXT_EMERGENT.md
+Poți continua progresul?
+```
 
-> Importă codul din `https://github.com/dragosserban95/Energy-Project-Design` (branch `main`). Apoi citește `/app/memory/PRD.md` și `HANDOFF_FOR_NEXT_EMERGENT.md` din rădăcina repo-ului ca să înțelegi unde am rămas. Limba aplicației: română. Contul developer: `dragosserban95@gmail.com` / parola `Test12345` (auto-detectat ca developer). Continuă de la secțiunea "Next actions" din handoff.
+### 2. Setup environment
+Repo-ul are deja:
+- `backend/requirements.txt` cu toate deps (FastAPI, pymongo, qrcode, python-docx, reportlab, emergentintegrations, etc.)
+- `frontend/package.json` cu React + Tailwind + lucide-react + axios + sonner
+- `.env.example` pentru ambele
 
-Pasul 3. Configurează secretele în `backend/.env` (lista mai jos). Sunt deja documentate în `backend/.env.example`.
-Pasul 4. Repornește serviciile: `sudo supervisorctl restart backend frontend`.
+**Variabile necesare în `/app/backend/.env`:**
+```
+MONGO_URL="mongodb://localhost:27017"
+DB_NAME="energy_project_design"
+JWT_SECRET="epd-dev-jwt-secret-change-in-production-2026"
+JWT_ALGORITHM=HS256
+JWT_EXPIRE_HOURS=168
+STRIPE_API_KEY=sk_test_emergent
+OPENAI_API_KEY=<Emergent LLM Key>  # cere din `emergent_integrations_manager` tool
+EMERGENT_LLM_KEY=<aceeași valoare>
+DEVELOPER_TEST_EMAIL=dragosserban95@gmail.com
+DEVELOPER_TEST_PASSWORD=Test12345
+FRONTEND_BASE_URL=https://design-energy.emergent.host
+GITHUB_OWNER=dragosserban95
+GITHUB_REPO=Energy-Project-Design
+GITHUB_BRANCH=main
+TZ=Europe/Bucharest
+```
 
----
+**`/app/frontend/.env`** (NU modifica `REACT_APP_BACKEND_URL` — Emergent îl auto-setează):
+```
+REACT_APP_BACKEND_URL=<setat automat de Emergent>
+WDS_SOCKET_PORT=443
+```
 
-## 🧠 Project vision (PRD.md — full copy)
-
-# Energy Project Design Services — PRD
-
-## Original Problem Statement
-B2B SaaS for Romanian engineering documentation, starting with **gas naturale** (branșamente, extinderi, instalații utilizare). Architecture supports multi-industry extension (electrical, water/sewage, civil, telecom).
-
-## User Choices
-- UI: Romanian
-- Email: Gmail SMTP, per-user creds
-- Payments: Stripe with EUR (currently `sk_test_emergent`, ready for `sk_live_...`)
-- Real company: **ENERGY PROJECT DESIGN SRL · CUI 43151074 · J40/12982/2020 · Str. Lt. Alexandru Popescu nr. 9B, Sectorul 3, București**
-- Digital signature: local PKCS#12 + QES scaffold (certSIGN/DigiSign/Trans Sped)
-- Auth: JWT email/password + Emergent Google OAuth + GDPR consent
-- Developer account: **`dragosserban95@gmail.com`** (auto-detected, plan=`developer`, lifetime)
-
-## Architecture
-- Backend: FastAPI + MongoDB (motor); modules: `industries.py`, `system_templates.py`, `plans.py`, `calc_engine.py`, `ai_assistant.py`, `ai_developer.py`, `qes_provider.py`, `docx_processor.py`, `signing.py`, `email_sender.py`, `auth.py`, `db.py`
-- Frontend: React 19 + Tailwind, IBM Plex Sans/Mono, amber #FFB300, Swiss/brutalist
-- Per-user **active project** drives all operational pages
-- System-seeded DOCX templates available for all users (clone to library)
-
-## Industries (8 catalogued)
-1. ✅ **Gas naturale** (active) — 5 subdomenii active: Branșamente, Instalații utilizare, Extinderi conductă, Studii fezabilitate, Înlocuiri/modernizări
-2. ⏳ Electrică (coming_soon)
-3. ⏳ Apă & canalizare (coming_soon)
-4. ⏳ Construcții civile (coming_soon)
-5. ⏳ Telecom (coming_soon)
-6. ⏳ Fotovoltaice (coming_soon)
-7. ⏳ Construcții (coming_soon)
-8. ⏳ Infrastructură feroviară (coming_soon)
-
-## Imported from upstream repo (dragosserban95/Energy-Project-Design)
-- VGD/RTE detail fields: atestat_vgd, data_verificare_vgd, status_vgd, observatii_vgd, autorizatie_rte, data_verificare_rte, status_rte, observatii_rte
-- 3 additional industries matching the locked profiles list (Fotovoltaice, Construcții, Infrastructură feroviară)
-- 2 additional system templates: certificare_vgd, certificare_rte
-- Dual placeholder syntax support: `{{var}}` AND `<var>` (the upstream repo uses `<>`)
-
-## Implemented (2026-02, V4.5+V4.6)
-- ✅ 10 EUR plans (Basic 99 → Societate 399 + Developer)
-- ✅ Multi-project CRUD + active project switcher in header + archive/restore/delete
-- ✅ Industry & subdomain selector on project creation (validated server-side)
-- ✅ Date proiect (14 required fields + completion score)
-- ✅ Date tehnice + Calcul inteligent (6 smart boxes with formulas, sources, override)
-- ✅ 4 system templates pre-seeded for gas engineering (Cerere racordare, Memoriu tehnic, Borderou, Adresă OSD)
-- ✅ Clone-to-library workflow for system templates
-- ✅ Templates / Stamps / Certificates PKI / Documents with Print button
-- ✅ Email composer with 7 templates + role-based recipients + placeholder resolution
-- ✅ Internal Certifications (SHA-256 + role + signer + timestamp)
-- ✅ AI Assistant — intent parser (13 intents) with command-packet preview
-- ✅ AI Developer panel (Plan Mode only — no auto-apply) with OpenAI BYOK enrichment, safety rules, handoff list (Emergent/Claude/ChatGPT/Codex)
-- ✅ Verifică documentație — 8-check scoring engine + JSON export
-- ✅ Audit interfață — 13+ pages with plan-access flags
-- ✅ Settings: per-user Gmail config + QES credentials forms (per provider)
-- ✅ Legal pages with real ENERGY PROJECT DESIGN SRL data
-- ✅ GDPR consent required at register; /gdpr/export + /gdpr/account DELETE
-- ✅ Developer auto-detection across email/password AND Google OAuth
-
-## Testing
-- **67/67 backend pytest pass** (27 regression + 20 v4.5 + 20 v4.6)
-
-## Backlog
-- P1: Encrypt `qes_credentials` at rest (Fernet/KMS)
-- P1: Implement real certSIGN/DigiSign/Trans Sped subclasses (needs API contract)
-- P1: Switch to Stripe live key (`sk_live_...`)
-- P1: Refactor auth → httpOnly cookies (`AuthContext.jsx`, `auth.py`, `server.py`, `api.js`)
-- P2: PDF export alongside DOCX ✅ DONE (reportlab)
-- P2: Team workspaces with role inheritance
-- P2: Activate electrical / water-sewage / civil / telecom industries
-- P2: Public verification page `/verify/{doc_id}`
-- P3: Encrypt action_logs and gmail_app_password at rest
-
-## V4.8 — Cross-account Emergent transfer + security + breadth (2026-02-06)
-- ✅ `render.yaml` blueprint pentru auto-deploy Render (backend + frontend static)
-- ✅ `backend/github_push.py` + `POST /api/dev/github/push` — developer push direct în repo
-- ✅ Pagina `/developer/github` cu UI completă: status repo, lista commits, formular push fișiere
-- ✅ `backend/handoff.py` + `GET /api/dev/handoff/export` + `POST /api/dev/handoff/push`
-- ✅ Buton "Salvează în GitHub" pe pagina developer → commit-uie `HANDOFF_FOR_NEXT_EMERGENT.md` în rădăcina repo-ului
-- ✅ 120+ fișiere push-uite în [`dragosserban95/Energy-Project-Design`](https://github.com/dragosserban95/Energy-Project-Design)
-- ✅ **Refactor auth → httpOnly Secure SameSite=None cookies** (XSS-safe; token nu mai e în localStorage)
-- ✅ **Refactor `verify_documentation()`** (93 linii → modulul `verification.py` cu helper pure-function pentru fiecare check)
-- ✅ **Refactor `Developer.jsx`** (185 linii → 1 page + 3 sub-componente focusate: AccessDenied, ResultPanel, Sidebar)
-- ✅ **Activare toate 8 industriile**: Gaze (5 subdom), Electrică (5), Apă & canalizare (5), Construcții civile (3), Telecomunicații (3), Fotovoltaice (4), Construcții imobile (5), Infrastructură feroviară (4) = **34 subdomenii active**
-- ✅ CORS configurat pentru cookies cross-site (regex pentru `emergentagent.com`, `onrender.com`, `localhost:3000`)
-
-## Handoff (for any AI / human developer)
-- Code root: `/app/` (backend `/app/backend`, frontend `/app/frontend`)
-- API base: `${REACT_APP_BACKEND_URL}/api` (Kubernetes ingress, all backend routes start with `/api`)
-- DB: MongoDB via `MONGO_URL` env var
-- Tests: `pytest /app/backend/tests/ -v`
-- Restart: `sudo supervisorctl restart backend|frontend`
-- Compatible AI agents to continue: Emergent E1, Anthropic Claude, OpenAI ChatGPT, OpenAI Codex/Copilot
-
-### Adding a new industry
-1. Add entry in `/app/backend/industries.py` `INDUSTRIES` dict with `status='active'` and subdomains with `active=True`
-2. Add system templates in `/app/backend/system_templates.py` (builder + entry in `SYSTEM_TEMPLATES`)
-3. No frontend changes needed — `/proiecte` page auto-discovers via `GET /api/industries`
-
-### Adding a new QES provider
-1. Implement subclass in `/app/backend/qes_provider.py` (set `status='active'` in `info()`)
-2. Register in `PROVIDERS` dict
-3. Add credential field schema in `/app/frontend/src/pages/Settings.jsx` `QES_FIELDS`
-
-
----
-
-## 📜 README
-
-# Energy Project Design Services
-
-B2B SaaS pentru documentație inginerească (gaze naturale, electrice, construcții, etc.) — companie reală: **ENERGY PROJECT DESIGN SRL** (CUI 43151074, J40/12982/2020, București).
-
-🌐 **Live (Render)**: https://energy-project-design-services.onrender.com
-🛠 **Preview (Emergent)**: https://template-stamp-hub.preview.emergentagent.com
-
-## Stack
-
-- **Backend**: FastAPI + Motor (MongoDB) + python-docx + reportlab + emergentintegrations (LLM)
-- **Frontend**: React 19 + Tailwind + Shadcn/UI
-- **Auth**: JWT email/password + Emergent Google OAuth + GDPR consent
-- **Payments**: Stripe (EUR)
-- **Email**: Per-user Gmail SMTP
-- **Digital signatures**: PKCS#12 local + QES scaffold (certSIGN/DigiSign/Trans Sped)
-
-## Functionalities
-
-- Multi-proiect cu industrie + subdomeniu (8 industrii: gaze, electrică, apă, construcții civile, telecom, fotovoltaice, construcții, infrastructură feroviară)
-- Date proiect (14 câmpuri) + Calcul inteligent (6 formule)
-- Generare DOCX + PDF cu placeholder replacement (`{{var}}` și `<var>`)
-- Template-uri sistem (cerere racordare, memoriu tehnic, borderou, adresă OSD, certificare VGD/RTE)
-- Email composer cu 7 template-uri + role-based recipients
-- AI Assistant (intent parser, 13 intenții) + AI Developer Chat (Plan Mode)
-- Internal Certifications (SHA-256 + role + signer + timestamp)
-- Audit interfață + GDPR export/delete
-- **Developer prompt → GitHub auto-push** (V4.8): logat ca `dragosserban95@gmail.com`, scrii prompt → comită direct în `main` → Render auto-deploy
-
-## Setup local
-
+### 3. Install + restart
 ```bash
-# Backend
-cd backend
-pip install -r requirements.txt
-cp .env.example .env  # populate secrets
-uvicorn server:app --host 0.0.0.0 --port 8001 --reload
-
-# Frontend
-cd frontend
-yarn install
-cp .env.example .env  # set REACT_APP_BACKEND_URL=http://localhost:8001
-yarn start
-```
-
-MongoDB: `mongodb://localhost:27017` (sau MongoDB Atlas în prod).
-
-## Deploy pe Render
-
-1. Conectează acest repo în [Render dashboard](https://dashboard.render.com/select-repo)
-2. Render detectează automat `render.yaml` și creează 2 servicii (backend + frontend static)
-3. Completează secretele lipsă în Render UI (MONGO_URL, JWT_SECRET, STRIPE_API_KEY, GMAIL_USER, GMAIL_APP_PASSWORD, OPENAI_API_KEY, GOOGLE_API_KEY, GOOGLE_CLIENT_ID, GITHUB_TOKEN, EPD_UPDATE_SECRET, DEVELOPER_TEST_PASSWORD)
-4. Deploy → URL public: `https://energy-project-design-services.onrender.com`
-
-Pentru MongoDB, recomandare: [MongoDB Atlas Free Tier (M0)](https://www.mongodb.com/cloud/atlas/register).
-
-## Developer prompt → GitHub push
-
-După login ca `dragosserban95@gmail.com` (parolă `Test12345`) → pagina **AI Developer** → scrii prompt-ul de îmbunătățire + lista fișierelor + conținutul nou → API-ul `POST /api/dev/github/push` commit-uie direct pe branch-ul `main`. Render auto-deploy se declanșează în ~30s.
-
-## Licență
-
-Proprietary © ENERGY PROJECT DESIGN SRL 2026.
-
-
----
-
-## 🔐 Test credentials
-
-# Test Credentials
-
-## Developer account (lifetime, auto-detected)
-- email: dragosserban95@gmail.com
-- password: Test12345
-- Auto-marked is_developer=true, plan=developer on first register OR login
-
-## Backend env
-- STRIPE_API_KEY=sk_test_emergent (in /app/backend/.env)
-  - **Production: replace with `sk_live_...` — NO code changes needed**
-- MONGO_URL=mongodb://localhost:27017
-- Gmail: per-user via /api/users/me PATCH
-
-## App
-- URL: https://template-stamp-hub.preview.emergentagent.com
-- App: Energy Project Design Services v4.8
-- Company: ENERGY PROJECT DESIGN SRL, CUI 43151074, J40/12982/2020
-
-## Auth flow (V4.8+)
-- **httpOnly Secure SameSite=None cookies** (XSS-safe — token NEVER in localStorage)
-- Login/Register set the `session_token` cookie automatically
-- Authorization Bearer header is also supported (backward-compat for curl/testing)
-- Logout endpoint clears the cookie and DB session
-
-## Testing examples
-```bash
-# Login + use cookie for all subsequent calls
-curl -c /tmp/c.txt -X POST $BACKEND_URL/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"dragosserban95@gmail.com","password":"Test12345"}'
-curl -b /tmp/c.txt $BACKEND_URL/api/auth/me   # cookie-only auth
-
-# OR use Bearer token (for scripted testing)
-TOKEN=$(curl -s -X POST $BACKEND_URL/api/auth/login -H "Content-Type: application/json" \
-  -d '{"email":"dragosserban95@gmail.com","password":"Test12345"}' | python3 -c "import sys,json; print(json.load(sys.stdin)['token'])")
-curl -H "Authorization: Bearer $TOKEN" $BACKEND_URL/api/auth/me
-```
-
-## Note for testing
-- Register endpoint requires gdpr_consent=true (Romanian message returned otherwise)
-- Active project: each user has one active at a time; switching via POST /api/projects/{id}/activate
-- System templates seeded at backend startup (4-6 templates for gas engineering + VGD/RTE)
-- All 8 industries are now active (34 subdomains)
-
-
----
-
-## 📦 Repo state — ultimele commits
-
-| SHA | Data | Mesaj |
-|-----|------|-------|
-| `850b8f6` | 2026-06-06T01:06:42Z | docs(v4.8): PRD + test_credentials refresh with all V4.8 completions |
-| `fcd6345` | 2026-06-06T01:06:41Z | docs(v4.8): PRD + test_credentials refresh with all V4.8 completions |
-| `41ef7cb` | 2026-06-06T01:04:44Z | refactor(developer): split Developer.jsx into focused sub-components |
-| `e25a212` | 2026-06-06T01:04:43Z | refactor(developer): split Developer.jsx into focused sub-components |
-| `8111fcb` | 2026-06-06T01:04:42Z | refactor(developer): split Developer.jsx into focused sub-components |
-| `3556992` | 2026-06-06T01:04:41Z | refactor(developer): split Developer.jsx into focused sub-components |
-| `b438439` | 2026-06-06T01:03:01Z | security(auth): localStorage -> httpOnly Secure SameSite=None cookies (XSS-safe) |
-| `0b34e02` | 2026-06-06T01:03:01Z | security(auth): localStorage -> httpOnly Secure SameSite=None cookies (XSS-safe) |
-| `b9b0a97` | 2026-06-06T01:03:00Z | security(auth): localStorage -> httpOnly Secure SameSite=None cookies (XSS-safe) |
-| `b13ea42` | 2026-06-06T00:59:38Z | refactor(verification): split 93-line verify_documentation into verification.py |
-| `e6011d5` | 2026-06-06T00:59:37Z | refactor(verification): split 93-line verify_documentation into verification.py |
-| `9e71fe6` | 2026-06-06T00:58:14Z | feat(industries): activate all 8 industries with 34 subdomains |
-
-Vezi toate commit-urile: https://github.com/dragosserban95/Energy-Project-Design/commits/main
-
----
-
-## ⚙️ Backend env keys (`backend/.env`) — valorile redacted, copiază din contul tău
-
-```
-MONGO_URL=
-DB_NAME=
-CORS_ORIGINS=
-STRIPE_API_KEY=
-JWT_SECRET=
-JWT_ALGORITHM=
-JWT_EXPIRE_HOURS=
-GMAIL_USER=
-GMAIL_APP_PASSWORD=
-OPENAI_API_KEY=
-EPD_AI_MODEL=
-DEVELOPER_TEST_EMAIL=
-DEVELOPER_TEST_PASSWORD=
-GOOGLE_API_KEY=
-GOOGLE_CLIENT_ID=
-GITHUB_TOKEN=
-GITHUB_OWNER=
-GITHUB_REPO=
-GITHUB_BRANCH=
-EPD_UPDATE_SECRET=
-SMTP_FROM_NAME=
-TZ=
-```
-
-Detalii unde obții fiecare cheie sunt în `backend/.env.example`.
-
-## ⚙️ Frontend env keys (`frontend/.env`)
-
-```
-REACT_APP_BACKEND_URL=
-WDS_SOCKET_PORT=
-ENABLE_HEALTH_CHECK=
+pip install -r /app/backend/requirements.txt
+pip install "qrcode[pil]"
+cd /app/frontend && yarn install
+sudo supervisorctl restart backend frontend
 ```
 
 ---
 
-## 🚀 Deployment cu Render (1-click)
+## STAREA CURENTĂ A APLICAȚIEI (V5.1)
 
-1. `render.yaml` e deja în rădăcina repo-ului — auto-detectat de Render.
-2. Conectează repo-ul în [Render dashboard](https://dashboard.render.com/select-repo).
-3. Setezi secretele în Render UI (env vars).
-4. URL public: `https://energy-project-design-services.onrender.com`
+### Stack tehnologic
+- Backend: FastAPI + MongoDB (async via motor) + emergentintegrations + qrcode + reportlab + python-docx
+- Frontend: React 19 + Tailwind + lucide-react + axios + sonner + react-router-dom
 
-## 🤖 Developer prompt → GitHub auto-push
+### Identitate
+- **Brand:** Energy Project Design
+- **Companie:** ENERGY PROJECT DESIGN SRL · CUI 43151074 · J40/12982/2020
+- **Cont developer:** `dragosserban95@gmail.com` / `Test12345` (auto-marked is_developer=true)
 
-După login ca `dragosserban95@gmail.com` → meniul **// Intern → Push pe GitHub** (`/developer/github`):
-- Endpoint backend: `POST /api/dev/github/push` (`backend/github_push.py`)
-- Trimite fișiere noi/actualizate → commit pe `main` → Render auto-deploy
+### Features implementate (V1 → V5.1)
+1. **Auth**: cookies httpOnly Secure SameSite=None, JWT 7 zile, GDPR consent obligatoriu
+2. **8 industrii** active (gaze fiind cea pilot completă) cu 34 subdomenii
+3. **Verificare publică SHA-256** (V4.9): `/verify/:hash` page + endpoint `GET /api/verify/public/{hash}`
+4. **QR code automat** (V4.10): embed în DOCX + PDF generate, URL `/verify/{hash}`
+5. **Cookies httpOnly** (V4.8) cu Bearer fallback pentru scripted testing
+6. **5 subdomenii gaze cu cadru legal exhaustiv** (V4.11-V5.0):
+   - `/industrii/gaze/bransamente` (130+ câmpuri ANRE/OSD)
+   - `/industrii/gaze/extinderi`
+   - `/industrii/gaze/instalatii-utilizare`
+   - `/industrii/gaze/studii-fezabilitate` (HG 907/2016 cu VAN/IRR)
+   - `/industrii/gaze/modernizari` (Pipe Bursting, HDD, Relining)
+7. **Flux complet cap-coadă** (V4.11→V5.1): 7 faze × **79 documente oficiale**:
+   - F1: CU + anunțuri (9 doc)
+   - F2: Avize + acorduri drum + Poliție Rutieră (16 doc)
+   - F3: Proiect tehnic + VGD (11 doc)
+   - F4: DTAC + PTH editabilă + Autorizație + ISC (8 doc)
+   - F5: Predare amplasament + ISC + deviz (10 doc)
+   - F6: Dispoziție șantier + PV-uri + NDE (14 doc)
+   - F7: Recepție + PIF + Carte tehnică (11 doc)
+8. **Status per document** (planificat/depus/aprobat/respins) cu dropdown UI
+9. **Simulare 1:1** (V5.1): `POST /api/project/gas/{subdomain}/simulate-complete` → toate fazele + 79 doc aprobate cu 1 click
+10. **Demo project loader** (V5.0): 5 funcții cu date realiste (primăria Bălești, comuna Zâmbetul, Calea Vitan)
+11. **Pagina Produse** (`/produse`, V5.0):
+    - Portfolio anonimizat (date sensibile → placeholder-e, info publică păstrată)
+    - Completeness checker cu score + issues + warnings
+    - Buton „Încarcă demo pre-populat"
+    - Buton „Descarcă dosar ZIP complet" (manifest JSON + PDF cu QR + DOCX-uri)
+12. **Autocorector sintactic discret** (V4.12): toggle ACTIV/DEZACTIVAT persistent în localStorage
+13. **Capitole memoriu tehnic** (V4.12): 7 capitole conforme NTPEE 2018 + HG 907/2016 (date generale, situație existentă, necesitate, criterii, geotehnic, PSI, probe)
+14. **Validatori CNP/CUI** ANAF cu checksum
+15. **AI Assistant + AI Developer + GitHub Push UI** (din V4.x)
+16. **Stripe checkout** (sk_test_emergent, MOCKED — pentru live: înlocuiește cu `sk_live_...`)
+17. **Mobile responsive** complet (sidebar drawer, grid-uri adaptive)
+18. **SEO** (V4.12): sitemap.xml + robots.txt + Open Graph + Schema.org
+19. **Backup system manual**: `/app/scripts/auto_backup.sh` → `/app/memory/vision_backups/` (50+ snapshots)
 
----
-
-## 🗂️ Arhitectură pe scurt
-
+### Endpoints API critice
 ```
-/app/
-├── backend/                 FastAPI + Motor (MongoDB)
-│   ├── server.py            Router principal (/api/*)
-│   ├── auth.py              JWT email/password + Emergent Google
-│   ├── github_push.py       Developer → GitHub commit
-│   ├── ai_assistant.py      Intent parser (13 intents)
-│   ├── ai_developer.py      Plan Mode (no auto-apply)
-│   ├── docx_processor.py    Placeholder replacement {{var}} și <var>
-│   ├── pdf_export.py        reportlab
-│   ├── calc_engine.py       6 formule (debit, presiune, etc.)
-│   ├── qes_provider.py      Mock acum; certSIGN/DigiSign/Trans Sped pending
-│   ├── plans.py             Stripe plans (Basic 99 → Societate 2500 + Developer)
-│   ├── industries.py        8 industrii (gaze activ; restul coming_soon)
-│   └── system_templates.py  6 template-uri pre-seeded
-└── frontend/
-    └── src/
-        ├── App.js
-        ├── contexts/AuthContext.jsx
-        ├── lib/api.js       axios baseURL = `${REACT_APP_BACKEND_URL}/api`
-        └── pages/           ~25 pagini (Dashboard, Projects, ProjectData, ...)
-```
+GET  /api/                                              — info app
+GET  /api/version/status                                — capabilities + version
+POST /api/auth/register                                 — register cu GDPR
+POST /api/auth/login                                    — login (cookie + bearer)
+GET  /api/auth/me                                       — info user curent
+GET  /api/industries                                    — 8 industrii
+GET  /api/plans                                         — 9 planuri EUR
 
----
+# V4.10+ Public verification (NO AUTH)
+GET  /api/verify/public/{cert_hash}                     — verificare publică SHA-256
+POST /api/validate/ro                                   — validare CNP/CUI
 
-## ✅ Done / ⏳ Pending / 📦 Backlog
+# V4.11-V5.1 Gaze naturale
+GET/PUT /api/project/gas/{subdomain}                    — citește/scrie date subdomeniu
+GET     /api/project/gas/flux/phases                    — lista 7 faze cu doc_statuses
+PUT     /api/project/gas/flux/{phase_key}               — update fază (notes, completed, doc_statuses)
+POST    /api/project/gas/{subdomain}/load-demo          — încarcă date demo realistice
+POST    /api/project/gas/{subdomain}/simulate-complete  — simulare 1:1 (date + 7 faze + 79 doc aprobate)
+GET     /api/project/gas/{subdomain}/completeness       — verificare completitudine cu score
+GET     /api/project/gas/{subdomain}/portfolio          — date anonimizate pentru showcase
+GET     /api/project/dossier/zip                        — descarcă tot dosarul ca ZIP
 
-### Done (în această sesiune)
-- ✅ Cod complet push-uit în GitHub (`backend/`, `frontend/src/`, `render.yaml`, `.env.example`)
-- ✅ Endpoint developer **GitHub auto-push** + pagină `/developer/github` cu UI completă
-- ✅ Endpoint **handoff export** (acest fișier!)
-- ✅ V4.7 features: PDF export (reportlab), AI Developer Chat, prețuri actualizate (Societate 2500 EUR), industria "Construcții" activată
-
-### Pending (next actions pentru noul user)
-- 🔴 **Deploy pe Render**: conectează repo-ul (link mai sus) + setează secretele
-- 🟠 **Refactor auth**: localStorage → httpOnly cookies (`AuthContext.jsx`, `auth.py`, `server.py`, `api.js`). Solicitat de Code Review.
-- 🟡 **QES real**: certSIGN/DigiSign/Trans Sped subclass — așteaptă contract + API key de la user
-- 🟡 **Stripe live key**: schimbă `sk_test_emergent` cu cheia live din .env
-
-### Backlog (P2-P3)
-- Encrypt `qes_credentials` la rest (Fernet)
-- Refactor `server.py::verify_documentation()` (93 linii)
-- Refactor `pages/Developer.jsx` (componentă mare)
-- Activare industrii: Electrică / Apă & Canalizare / Telecom / Fotovoltaice / Infrastructură feroviară
-- Team workspaces cu role inheritance
-- Public verification page `/verify/{doc_id}`
-
----
-
-## 🧪 Test rapid după preluare
-
-```bash
-cd /app
-# Backend
-curl http://localhost:8001/api/                                # {"status":"ok"...}
-curl -X POST http://localhost:8001/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"dragosserban95@gmail.com","password":"Test12345"}'
-
-# Frontend
-# vizitezi preview URL, te loghezi, vezi meniul "// Intern" cu 3 itemi developer.
+# Bransamente legacy (backward-compat)
+GET/PUT /api/project/gas-connection                     — alias pentru `/gas/bransamente`
 ```
 
+### Rute frontend critice
+```
+/                                          — landing public
+/login  /register                          — auth
+/verify/:hash                              — verificare publică (NO AUTH)
+
+# App (necesită login)
+/dashboard
+/industrii/gaze                            — hub gaze cu 5 cards
+/industrii/gaze/bransamente                — formular exhaustiv 130+ câmpuri
+/industrii/gaze/extinderi
+/industrii/gaze/instalatii-utilizare
+/industrii/gaze/studii-fezabilitate
+/industrii/gaze/modernizari
+/industrii/gaze/flux-complet               — wizard 7 faze × 79 doc cu SIMULARE 1:1
+/produse                                   — Portfolio + ZIP export + Completeness
+/proiecte  /proiect  /tehnice  /calcul
+/templates  /documents  /stamps  /certificate  /certificari
+/email  /verifica  /ai  /audit
+/pricing  /settings
+/developer/* (doar developer)
+```
+
 ---
 
-## 📬 Contact
+## BACKLOG PENTRU URMĂTOAREA SESIUNE (cerințe utilizator în această sesiune)
 
-Compania reală: **ENERGY PROJECT DESIGN SRL** · CUI 43151074 · J40/12982/2020 · București.
-Limba interfeței: română.
+### V5.2 — Setări implicite proiectant + Bulk + Plan Pro (CERUT)
+**User a cerut explicit (citate parafrazate):**
+
+1. **Setări implicite memorate** pentru proiectant — comenzi rapide
+2. **Print / Ștampilare / Trimitere individuală** pe fiecare secțiune din proiect cu **email-uri nelimitate**
+3. **Plan Pro (+100 EUR/lună)** cu:
+   - **Generare documentație BULK** (toate cele 79 documente într-o singură comandă)
+   - **Proiecte end-to-end** trimise către utilități deja printate și semnate (olograf via ștampilă încărcată + digital)
+   - Trimitere automată către utilități (OSD, primărie, verificator) + departamente interne
+4. **Bază de date detaliată proiecte** cu metadata:
+   - Nr. proiect, nr. beneficiar, adresă lucrare (nume lucrare), data întocmire
+   - **Serie avize** cu **import automat** dacă sunt introduse în platformă (pentru a fi trimise cu DTAC către primării)
+   - Documentație către OSD / verificator
+5. **Pagină configurare destinatari standard** (recipienți per primărie/OSD/verificator)
+6. **Alocare recipienți per fază** sau **trimitere inteligentă** prin setări implicite
+7. **Memorare setări** pentru proiecte viitoare → operare **20-50 proiecte/zi**
+8. **Verificator** care poate verifica proiecte tehnice conform fișierelor încărcate
+
+### Implementare propusă (model arhitectural):
+```python
+# Backend models noi
+class UserDefaults(BaseModel):
+    """Setări implicite proiectant — comenzi rapide."""
+    default_signature_b64: Optional[str]      # ștampilă olograf
+    default_proiectant_firma: Optional[str]
+    default_atestat_anre: Optional[str]
+    default_recipients_primaria: List[str]    # email-uri primării
+    default_recipients_osd: List[str]         # email-uri OSD (Distrigaz, DELGAZ)
+    default_recipients_verificator: List[str] # email-uri VGD
+    default_recipients_isc: List[str]
+    default_recipients_intern: List[str]      # departamente interne (DTP, contabilitate)
+    default_template_subject: str
+    default_template_body: str
+    enable_auto_sign: bool                    # semnătură olograf + digital auto la generare
+    enable_bulk_send: bool                    # Plan Pro feature flag
+
+class ProjectMetadata(BaseModel):
+    """Bază de date detaliată proiecte (V5.2)."""
+    project_no: str                            # generat auto: EPD-2026/0001
+    beneficiary_no: str                        # nr. beneficiar (CNP/CUI)
+    work_name: str                             # nume lucrare = adresă
+    date_drafted: datetime
+    avize_imported: Dict[str, str]             # {aviz_type: serie/nr}
+    sent_to_recipients: List[Dict]             # log trimiteri
+    plan_required: str                         # 'standard' | 'pro'
+
+# Endpoint-uri noi:
+POST /api/user/defaults              # salvează setări implicite
+GET  /api/user/defaults
+POST /api/project/bulk-generate      # PRO: generează toate 79 doc-uri într-un ZIP
+POST /api/project/bulk-send          # PRO: trimite multiple doc-uri la multiple recipienți
+POST /api/project/phase/{key}/send   # trimite docs unei faze către recipienții alocați
+POST /api/project/phase/{key}/print  # print local
+GET  /api/projects/database          # baza de date proiecte cu metadata
+
+# Frontend pages noi:
+/settings/defaults                   # configurare destinatari standard + setări implicite
+/projects-db                         # bază de date proiecte cu filtre
++ butoane „Print / Send / Stamp" pe fiecare fază în Flux complet
+```
+
+### Plan Pro features (+100 EUR/lună):
+- Bulk generate (toate 79 doc cu 1 click)
+- Bulk send (multiple recipienți paralel)
+- Auto-sign (ștampilă olograf + cert digital la generare)
+- Verificator role cu acces verificare proiecte din GitHub
+- Database avansată cu căutare full-text
+- Unlimited email recipients
+- Productivitate: **20-50 proiecte/zi**
+
+### Backlog tehnic (deja în viziune)
+- Template-uri DOCX cu placeholder-e pentru cele 79 documente (20-30h)
+- Editor PTH dedicat cu diff DTAC vs PTH
+- Replicare cadru legal pe industria electrică / apă-canal / etc.
+- i18n RO→EN (V5.5)
+- Stripe live key (când userul are buget)
+- Domeniu propriu `energyprojectdesign.com` sau `.eu.org`
 
 ---
 
-_End of handoff. Bună continuare 👋_
+## REGULI STRICTE DE LUCRU (din VISION_MANIFEST v1.4.0)
+
+⚠️ **NU SUPRASCRIE VISION_MANIFEST.md** — folosește APPEND-only cu o nouă secțiune `### vX.Y.Z`
+⚠️ **NU REDENUMI APP-UL** — rămâne „Energy Project Design"
+⚠️ **NU SCHIMBA `.env` PROTEJATE** — păstrează MONGO_URL, REACT_APP_BACKEND_URL, DB_NAME
+⚠️ **PĂSTREAZĂ identitatea ENERGY PROJECT DESIGN SRL** în toate textele
+⚠️ **Rulează backup la fiecare modificare majoră**: `bash /app/scripts/auto_backup.sh`
+
+## RĂSPUNS DESPRE DEPLOY
+- Deploy gratuit: 1 slot per cont
+- Deploy-ul existent pe `design-energy.emergent.host` ocupă slotul **contului anterior**
+- **Soluție gratuită**: Save to GitHub → Login pe contul vechi → Pull + Re-deploy (re-deploy GRATIS)
+- Deploy nou direct: $20 = 100 credite minim (1 deploy = 50 credite/lună)
+
+## END OF HANDOFF V5.1
+*Continuă progresul! Sunt 50+ backup-uri în `/app/memory/vision_backups/` dacă ai nevoie să restaurezi ceva. VISION_MANIFEST.md (~900 linii) conține tot istoricul deciziilor de design. Spor!*
