@@ -57,7 +57,7 @@ from emergentintegrations.payments.stripe.checkout import (
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="StampDoc Romania API")
+app = FastAPI(title="Energy Project Design API")
 api = APIRouter(prefix="/api")
 
 # Developer accounts — lifetime access, AI Developer panel enabled
@@ -971,6 +971,154 @@ async def update_gas_connection(payload: GasConnectionDetailsIn, user: User = De
     }
 
 
+# ====================== GAS SUBDOMAIN GENERIC (V4.11) ======================
+# Stochează date pentru ORICE subdomeniu gaze naturale (extinderi, instalații
+# utilizare, studii fezabilitate, modernizări/înlocuiri/devieri). Folosește
+# același set de 9 secțiuni de bază (solicitant, imobil, OSD, VGD, RTE, contract,
+# documente) + câmp `subdomain_extra` Dict pentru date specifice subdomeniului.
+# Acceptă subdomenii: bransamente | extinderi | instalatii-utilizare |
+# studii-fezabilitate | modernizari
+_ALLOWED_GAS_SUBDOMAINS = {
+    "bransamente": "Branșamente gaze naturale",
+    "extinderi": "Extinderi conductă distribuție",
+    "instalatii-utilizare": "Instalații de utilizare",
+    "studii-fezabilitate": "Studii de fezabilitate",
+    "modernizari": "Modernizări / Înlocuiri / Devieri",
+}
+
+
+class GasSubdomainPayload(GasConnectionDetailsIn):
+    """Extinde modelul de bază cu un câmp generic pentru date specifice
+    subdomeniului (debit total existent vs nou, zonă studiu, traseu existent, etc.)."""
+    subdomain_extra: Optional[Dict[str, Any]] = Field(default_factory=dict)
+
+
+@api.get("/project/gas/{subdomain}")
+async def get_gas_subdomain(subdomain: str, user: User = Depends(get_current_user)):
+    if subdomain not in _ALLOWED_GAS_SUBDOMAINS:
+        raise HTTPException(status_code=400, detail=f"Subdomeniu necunoscut. Permise: {', '.join(_ALLOWED_GAS_SUBDOMAINS.keys())}")
+    proj = await _get_or_create_default_project(user.user_id)
+    # Branșamente folosește colecția veche `gas_connection` pentru backward-compat
+    if subdomain == "bransamente":
+        gas_data = proj.get("gas_connection") or {}
+    else:
+        gas_subdomains = proj.get("gas_subdomains") or {}
+        gas_data = gas_subdomains.get(subdomain) or {}
+    return {
+        "project_id": proj["project_id"],
+        "subdomain": subdomain,
+        "subdomain_label": _ALLOWED_GAS_SUBDOMAINS[subdomain],
+        "data": gas_data,
+        "completion": _gas_completion(gas_data),
+    }
+
+
+@api.put("/project/gas/{subdomain}")
+async def update_gas_subdomain(subdomain: str, payload: GasSubdomainPayload, user: User = Depends(get_current_user)):
+    if subdomain not in _ALLOWED_GAS_SUBDOMAINS:
+        raise HTTPException(status_code=400, detail=f"Subdomeniu necunoscut. Permise: {', '.join(_ALLOWED_GAS_SUBDOMAINS.keys())}")
+    proj = await _get_or_create_default_project(user.user_id)
+    data = payload.model_dump(exclude_none=False)
+    now = datetime.now(timezone.utc).isoformat()
+    if subdomain == "bransamente":
+        await db.projects.update_one(
+            {"project_id": proj["project_id"]},
+            {"$set": {"gas_connection": data, "updated_at": now}},
+        )
+    else:
+        await db.projects.update_one(
+            {"project_id": proj["project_id"]},
+            {"$set": {f"gas_subdomains.{subdomain}": data, "updated_at": now}},
+        )
+    await db.action_logs.insert_one({
+        "log_id": new_id("log_"), "user_id": user.user_id,
+        "action": f"gas.{subdomain}.update",
+        "meta": {"project_id": proj["project_id"]},
+        "created_at": now,
+    })
+    return {"project_id": proj["project_id"], "subdomain": subdomain,
+            "data": data, "completion": _gas_completion(data), "updated_at": now}
+
+
+# ====================== FLUX COMPLET DOCUMENTAȚIE (V4.11) ======================
+# Wizard cap-coadă pentru un proiect tehnic complet: 7 faze, fiecare cu propriile
+# câmpuri și documente generabile. Userul completează linear și marchează fazele
+# finalizate.
+#
+# Fazele oficiale (conform Legea 50/1991 + Cod gaze ANRE):
+#   1. Certificat de Urbanism (CU)
+#   2. Avize și acorduri
+#   3. Proiect tehnic + verificare VGD
+#   4. Autorizație de Construire (AC)
+#   5. Documentație de execuție
+#   6. Dispoziție de șantier + execuție
+#   7. Recepție lucrări + PV punere în funcțiune
+FLUX_PHASES = [
+    {"id": 1, "key": "cu",            "title": "Certificat de Urbanism", "description": "Cerere CU, plan situație, plan încadrare, taxă, doc anexe", "doc_types": ["cerere_cu", "extras_cf", "plan_situatie", "plan_incadrare"]},
+    {"id": 2, "key": "avize",         "title": "Avize și acorduri",       "description": "Aviz OSD gaze, aviz electric/apă/canal/telecom/salubritate, mediu, ISC", "doc_types": ["aviz_osd", "aviz_electric", "aviz_apa_canal", "aviz_telecom", "aviz_mediu"]},
+    {"id": 3, "key": "proiect",       "title": "Proiect tehnic + VGD",   "description": "Memoriu tehnic, calcule, planuri, verificare VGD",          "doc_types": ["memoriu_tehnic", "calcule_debit", "borderou", "raport_vgd"]},
+    {"id": 4, "key": "autorizatie",   "title": "Autorizație de Construire", "description": "Documentație DTAC, aviz BSE, autorizație construire",     "doc_types": ["dtac", "autorizatie_construire", "achitare_taxe"]},
+    {"id": 5, "key": "executie_doc",  "title": "Documentație execuție",  "description": "PVL anex, deviz general, caiet sarcini, PT execuție",       "doc_types": ["deviz_general", "caiet_sarcini", "pt_executie"]},
+    {"id": 6, "key": "santier",       "title": "Dispoziție șantier + execuție", "description": "Dispoziție șantier, jurnal lucrări, NDE/PV ascunse", "doc_types": ["dispozitie_santier", "jurnal_santier", "pv_lucrari_ascunse"]},
+    {"id": 7, "key": "receptie",      "title": "Recepție și PIF",        "description": "PV recepție la terminarea lucrărilor, punere în funcțiune", "doc_types": ["pv_receptie", "pv_pif", "carte_constructie"]},
+]
+
+
+@api.get("/project/gas/flux/phases")
+async def list_flux_phases(user: User = Depends(get_current_user)):
+    """Returnează lista fazelor + starea curentă pe proiectul activ."""
+    proj = await _get_or_create_default_project(user.user_id)
+    flux_state = proj.get("flux_state") or {}
+    out = []
+    for phase in FLUX_PHASES:
+        ps = flux_state.get(phase["key"]) or {}
+        out.append({
+            **phase,
+            "completed": bool(ps.get("completed")),
+            "started_at": ps.get("started_at"),
+            "completed_at": ps.get("completed_at"),
+            "notes": ps.get("notes", ""),
+            "doc_ids": ps.get("doc_ids", []),
+        })
+    completed = sum(1 for p in out if p["completed"])
+    return {"phases": out, "completed": completed, "total": len(FLUX_PHASES),
+            "percent": round(100.0 * completed / len(FLUX_PHASES), 1)}
+
+
+class FluxPhaseUpdate(BaseModel):
+    completed: Optional[bool] = None
+    notes: Optional[str] = None
+    doc_ids: Optional[List[str]] = None
+
+
+@api.put("/project/gas/flux/{phase_key}")
+async def update_flux_phase(phase_key: str, payload: FluxPhaseUpdate, user: User = Depends(get_current_user)):
+    if not any(p["key"] == phase_key for p in FLUX_PHASES):
+        raise HTTPException(status_code=400, detail="Fază necunoscută")
+    proj = await _get_or_create_default_project(user.user_id)
+    flux_state = dict(proj.get("flux_state") or {})
+    current = dict(flux_state.get(phase_key) or {})
+    now = datetime.now(timezone.utc).isoformat()
+    if not current.get("started_at"):
+        current["started_at"] = now
+    if payload.notes is not None:
+        current["notes"] = payload.notes
+    if payload.doc_ids is not None:
+        current["doc_ids"] = payload.doc_ids
+    if payload.completed is not None:
+        current["completed"] = bool(payload.completed)
+        if payload.completed and not current.get("completed_at"):
+            current["completed_at"] = now
+        if not payload.completed:
+            current["completed_at"] = None
+    flux_state[phase_key] = current
+    await db.projects.update_one(
+        {"project_id": proj["project_id"]},
+        {"$set": {"flux_state": flux_state, "updated_at": now}},
+    )
+    return {"phase_key": phase_key, "state": current}
+
+
 # ====================== VALIDATORI RO (CNP / CUI) ======================
 class CnpCuiValidateIn(BaseModel):
     kind: str  # 'cnp' or 'cui'
@@ -1399,7 +1547,7 @@ async def version_status(user: User = Depends(get_current_user)):
     percent = round(100.0 * done / total, 1)
     is_final = percent == 100.0
     return {
-        "version": "4.10",
+        "version": "4.11",
         "capabilities": capabilities,
         "completion_percent": percent,
         "is_final_version": is_final,
@@ -1567,7 +1715,7 @@ async def get_vision(user: User = Depends(get_current_user)):
 # ====================== ROOT ======================
 @api.get("/")
 async def root():
-    return {"app": "Energy Project Design Services", "version": "4.10", "status": "ok"}
+    return {"app": "Energy Project Design Services", "version": "4.11", "status": "ok"}
 
 
 app.include_router(api)

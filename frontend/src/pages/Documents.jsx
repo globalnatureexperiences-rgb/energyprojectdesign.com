@@ -7,7 +7,7 @@ import { Download, Trash2, Mail, ShieldCheck, FileCheck2, Printer } from 'lucide
 export default function Documents() {
   const [items, setItems] = useState([]);
   const [emailOpen, setEmailOpen] = useState(null);
-  const [emailForm, setEmailForm] = useState({ recipients: '', subject: 'Document de la StampDoc', body: 'Bună ziua,\n\nVă transmitem documentul atașat.\n\nCu stimă,' });
+  const [emailForm, setEmailForm] = useState({ recipients: '', subject: 'Document de la Energy Project Design', body: 'Bună ziua,\n\nVă transmitem documentul atașat.\n\nCu stimă,' });
 
   const load = async () => {
     const { data } = await api.get('/documents');

@@ -32,6 +32,9 @@ import Confidentialitate from './pages/Confidentialitate';
 import Gdpr from './pages/Gdpr';
 import PublicVerify from './pages/PublicVerify';
 import GasConnection from './pages/GasConnection';
+import GasSubdomain from './pages/GasSubdomain';
+import GasFluxComplet from './pages/GasFluxComplet';
+import IndustriiGaze from './pages/IndustriiGaze';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -63,7 +66,12 @@ function AppRouter() {
       <Route path="/proiect" element={<ProtectedRoute><ProjectData /></ProtectedRoute>} />
       <Route path="/tehnice" element={<ProtectedRoute><TechnicalData /></ProtectedRoute>} />
       <Route path="/calcul" element={<ProtectedRoute><SmartCalc /></ProtectedRoute>} />
-      <Route path="/gaze/bransamente" element={<ProtectedRoute><GasConnection /></ProtectedRoute>} />
+      {/* Industrii — Gaze naturale (V4.11) */}
+      <Route path="/industrii/gaze" element={<ProtectedRoute><IndustriiGaze /></ProtectedRoute>} />
+      <Route path="/industrii/gaze/flux-complet" element={<ProtectedRoute><GasFluxComplet /></ProtectedRoute>} />
+      <Route path="/industrii/gaze/:subdomain" element={<ProtectedRoute><GasSubdomain /></ProtectedRoute>} />
+      {/* Backward-compat: vechea rută /gaze/bransamente redirectează la noua structură */}
+      <Route path="/gaze/bransamente" element={<Navigate to="/industrii/gaze/bransamente" replace />} />
       <Route path="/verifica" element={<ProtectedRoute><Verification /></ProtectedRoute>} />
       <Route path="/ai" element={<ProtectedRoute><AIAssistantPage /></ProtectedRoute>} />
       <Route path="/audit" element={<ProtectedRoute><AuditPage /></ProtectedRoute>} />

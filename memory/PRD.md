@@ -169,6 +169,49 @@ B2B SaaS for Romanian engineering documentation, starting with **gas naturale** 
 - P3: Encrypt qes_credentials la rest cu Fernet
 - P4+: i18n (vezi VISION_MANIFEST v1.5.0)
 
+## V4.11 — Restructurare totală navigare + 5 subdomenii gaze + Flux complet + Mobile (2026-06-06)
+**Sesiune post-feedback critic user — „interfata e varza":**
+
+### Implementări (toate verificate vizual + funcțional)
+- ✅ **Eliminat StampDoc.ro complet** din 10 fișiere → înlocuit cu „Energy Project Design"
+  * Login.jsx (header desktop + mobile), Register.jsx (×2), LegalLayout.jsx (×2), Documents.jsx, Settings.jsx, TemplateEditor.jsx, Gdpr.jsx, backend/server.py FastAPI title
+- ✅ **AppShell refactor complet** — sidebar nou cu:
+  * Secțiune **„Industrii"** (NEW) cu meniu extensibil **„Gaze naturale"** (deschis by default când matched route)
+  * 5 sub-link-uri: Branșamente, Extinderi conductă, Instalații utilizare, Studii fezabilitate, Modernizări/Înloc./Devieri
+  * + Flux complet documentație (CTA principal)
+  * Component `ExpandableNav` reutilizabil
+  * Branșamente MUTAT din Operațional la Industrii/Gaze
+- ✅ **Mobile responsive** — sidebar `hidden md:flex` + drawer mobil cu hamburger button (`md:hidden`); padding/font/grid adaptat per breakpoint
+- ✅ **5 subdomenii gaze IMPLEMENTATE**:
+  * Backend: `GET/PUT /api/project/gas/{subdomain}` — date persistente per subdomeniu
+  * Frontend: `GasSubdomain.jsx` componentă reutilizabilă (9 secțiuni — 7 comune + consum/tehnic specifice per subdomeniu)
+  * Câmpuri specifice ANRE/OSD per subdomeniu (debit, DN, contoare specifice etc.)
+- ✅ **Flux complet documentație cap-coadă** (cerere principală user):
+  * Backend: 7 faze oficiale conform Legea 50/1991 + Cod gaze ANRE
+    1. Certificat de Urbanism · 2. Avize și acorduri · 3. Proiect tehnic + VGD · 4. Autorizație Construire · 5. Documentație execuție · 6. Dispoziție șantier · 7. Recepție + PIF
+  * Endpoint `GET /api/project/gas/flux/phases` returnează stare cu started_at, completed_at, notes, doc_ids per fază
+  * Endpoint `PUT /api/project/gas/flux/{phase_key}` pentru update fază
+  * Frontend `GasFluxComplet.jsx` cu wizard linear: progress bar global, faze locked sequential, panou detaliu cu notițe + doc-types necesare, butoane Salvează/Marchează finalizată/Redeschide
+- ✅ **Pagină hub `/industrii/gaze`** cu CTA principal Flux complet + grid 5 cards subdomenii
+- ✅ **Backup system manual**: `/app/scripts/auto_backup.sh` + director `/app/memory/vision_backups/` cu snapshots VISION + PRD + test_credentials, rotire automată ultimele 50
+- ✅ Bump versiune **4.10 → 4.11** (root API, version_status, label sidebar)
+- ✅ APPEND VISION_MANIFEST v1.7.0 + v1.7.1 (păstrând protecția anti-suprascriere din v1.4.0)
+
+### Răspunsuri și clarificări user
+- **Domeniu**: `.emergent.host` subdomain NU poate fi schimbat → rămânem pe `design-energy.emergent.host` (URL live activ). Userul a fost informat de toate variantele gratuite (Cloudflare Pages, `.eu.org`) pentru viitor — pe lista de priorități.
+- **Backup-uri 2 min**: Emergent NU oferă nativ → implementat workaround manual cu script.
+- **Free deploy slot**: 1 disponibil în cont (vechiul deploy este pe alt cont al userului).
+
+### Backlog actualizat (post V4.11)
+- 🟡 Date proiect activ + Date tehnice (paginile generice din Operațional) — rămân cu form-uri lite. Pot fi unificate cu noua structură gaze sau lăsate pentru proiecte non-gaze.
+- 🟡 Validarea că Branșamente (cele 93 câmpuri) funcționează prin noua rută `/industrii/gaze/bransamente` (rută activă: ✓)
+- 🟢 Template-uri DOCX cu placeholder-e pentru cele 93+ câmpuri (next session)
+- 🟢 SEO: sitemap.xml + Open Graph pentru ca site-ul să fie găsibil pe Google
+- 🟢 i18n (v1.5.0, V5+) — backlog
+- 🟢 Domeniu gratuit `.eu.org` aprobare (depinde de user — ~7 zile)
+- 🟢 Stripe live key (depinde de user)
+
+
 ## URLs live (V4.10)
 - **🚀 Live Emergent Host:** https://design-energy.emergent.host
 - **🛠 Preview Emergent dev:** https://dragos-energy-work.preview.emergentagent.com

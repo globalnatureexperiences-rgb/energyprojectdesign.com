@@ -331,6 +331,53 @@ const visionProtectionSystem = {
 
 **Recomandare:** Solicitare `.eu.org` (cea mai profesională din variantele gratuite, durează ~7 zile aprobarea). Între timp rămânem pe `design-energy.emergent.host`.
 
+### v1.7.0 (2026-06-06 08:30 UTC) — V4.11: RESTRUCTURARE NAVIGARE + 5 SUBDOMENII GAZE + FLUX COMPLET CAP-COADĂ + MOBILE RESPONSIVE (APPEND)
+**ADĂUGAT (la cererea explicită utilizator dragosserban95@gmail.com — feedback critic):**
+
+**Cerințe colectate (citate verbatim din conversație):**
+
+1. **Focus exclusiv pe industria gaze naturale** — toate subdomeniile:
+   - Branșamente
+   - Extinderi conductă
+   - Instalații utilizare gaze naturale
+   - Studii de fezabilitate
+   - Modernizări / Înlocuiri / Devieri
+
+2. **„interfata e varza. daca un proiectant intra si vrea sa completeze un proiect tehnic in toate fazele necesare finalizarii documentatiei, cap-coada de la cerere certificat de urbanism pana la dispozitie de santier, inclusiv, nu poate face acest lucru"** → IMPLEMENTAT **Flux Complet Documentație** ca wizard cap-coadă cu 7 faze oficiale (CU → Avize → Proiect tehnic → AC → Doc execuție → Dispoziție șantier → Recepție/PIF).
+
+3. **Identitate brand**: eliminat complet placeholder-ul **„StampDoc.ro"** din 10 locuri (Login, Register, Legal, Documents, Settings, TemplateEditor, Gdpr, server.py title) → înlocuit cu **„Energy Project Design"**.
+
+4. **Branșamente = subpagină de la Industrii** (nu pagină principală). Refactor URL: `/gaze/bransamente` → redirect → `/industrii/gaze/bransamente`. Vizibil în sidebar sub meniu extensibil „Gaze naturale" cu 5 sub-link-uri + Flux complet.
+
+5. **Mobile responsive** → AppShell refactorizat: sidebar `hidden md:flex` pe desktop, drawer cu hamburger button pe mobil (`<768px`). Header, banner-uri și grid-urile sunt responsive (1 coloană mobil, 2-3 coloane desktop).
+
+**Implementare V4.11 (live):**
+- Backend:
+  * Endpoint generic `GET/PUT /api/project/gas/{subdomain}` — acceptă orice subdomeniu valid din lista oficială
+  * Endpoint-uri flux: `GET /api/project/gas/flux/phases`, `PUT /api/project/gas/flux/{phase_key}` — wizard 7 faze cu tracking start/complete/notes
+  * 7 faze definite cu doc-types necesare per fază
+- Frontend:
+  * `IndustriiGaze.jsx` — hub cu 5 cards + CTA flux complet
+  * `GasSubdomain.jsx` — formular generic reutilizabil pentru toate 5 subdomeniile (secțiuni comune + secțiuni consum/tehnic specifice per subdomeniu)
+  * `GasFluxComplet.jsx` — wizard interactiv cu progress bar global, faze locked sequential, panou detaliu cu notițe + finalizare
+  * Sidebar `AppShell.jsx` refactor cu meniu extensibil `ExpandableNav` și mobile drawer
+- Bump versiune **4.10 → 4.11**
+
+**Răspunsuri user despre deploy/domain:**
+- Subdomain `.emergent.host` NU se poate redenumi după deploy (Emergent îl auto-generează). URL-ul live curent `https://design-energy.emergent.host` rămâne valabil.
+- Backup-uri la 2 min: Emergent NU oferă nativ. Implementat workaround: script `/app/scripts/auto_backup.sh` care salvează în `/app/memory/vision_backups/` snapshots ale VISION_MANIFEST.md + PRD.md + test_credentials.md (păstrează ultimele 50).
+- Free deploy: 1 slot disponibil în cont nou — userul deja are deploy activ pe `design-energy.emergent.host` (din alt cont).
+
+### v1.7.1 (2026-06-06 08:30 UTC) — BACKUP SYSTEM (APPEND)
+**ADĂUGAT:** Sistem automat backup compatibil cu protecția anti-suprascriere v1.4.0:
+- `/app/scripts/auto_backup.sh` — script bash care creează snapshots
+- Director persistent `/app/memory/vision_backups/` (deja exista din regulile v1.4.0)
+- Rotire automată — păstrează ultimele 50 snapshots per fișier critic
+- Apelabil manual sau via cron job
+- Rulat după fiecare modificare majoră în această sesiune (snapshots: pre-v1.7.0_*, v4.11_inițial, etc.)
+
+
+
 
   // Nivel 1: Validare pre-modificare
   pre_modification_check: {
