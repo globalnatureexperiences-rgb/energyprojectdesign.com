@@ -51,6 +51,10 @@ import qr_generator
 import validators_ro
 import demo_data
 from user_defaults import UserDefaultsIn, DEFAULT_PHASE_RECIPIENTS
+from marketplace import (
+    marketplace_router, inbox_router, charity_router,
+    projects_db_router, notifications_router,
+)
 import hashlib
 import io
 import zipfile
@@ -2309,6 +2313,14 @@ async def root():
 
 
 app.include_router(api)
+# V5.3 — Marketplace, Inbox, Charity, Projects DB, Notifications
+api_v53 = APIRouter(prefix="/api")
+api_v53.include_router(marketplace_router)
+api_v53.include_router(inbox_router)
+api_v53.include_router(charity_router)
+api_v53.include_router(projects_db_router)
+api_v53.include_router(notifications_router)
+app.include_router(api_v53)
 
 # CORS: when credentials are required, browsers reject "*" origin. Use a regex
 # that matches the Emergent preview URL pattern + Render production URL. Override

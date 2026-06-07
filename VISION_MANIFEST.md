@@ -1088,3 +1088,177 @@ Aceste cerințe sunt MEMORATE acum și vor fi prioritate #1 când userul revine 
 3. Restart supervisor
 4. Continuă cu V5.2 P0 (setări implicite + butoane Print/Send/Stamp inline)
 
+
+
+### v1.12.0 (2026-02-07 — sesiune fork V5.2) — UPDATE MAJOR PE VIZIUNE (APPEND, NU MODIFICĂ)
+
+**INSTRUCȚIUNI USER (verbatim, memorate prioritar):**
+> „Fa update-ul de creeare completa a tuturor paginilor lipsa cu continutul minim necesar din ele, cu autosave dupa fiecare 5 pagini, apoi publicare in github.
+> Introdu functii inteligente in toate industriile de tipul 'Trimitere selectii documentatii catre destinatari'.
+> Implementeaza in platforma motor de cautare lucrari disponibile in societati afiliate paginii cu posibilitate de migrare inteligenta catre datele societatii in cazul in care aplicatia catre lucrarea respectiva a fost acceptata inside app/mail. (functie noua).
+> Introdu motor de listare lucrari disponibile pentru parteneri aplicatie tip SEAP, cu aplicare interna.
+> Introdu motor de listare lucrari disponibile pentru agentii care pot aplica la aceste lucrari - societati, angajati, sponsori, utilitati publice.
+> Introdu posibilitatea redirectionarii profitului societatilor catre cauze caritabile.
+> Fa update la vision si da-mi ce poti, dar in principal, vreau prima si prima data, acum, nu mai tarziu, memorarea acestei comenzi cu upgrade la vision si backup in github + datele proiectului pentru a le incarca intr-un nou cont emergent."
+
+---
+
+#### A) STRATEGIE: AUTOSAVE LA FIECARE 5 PAGINI + PUSH GITHUB
+
+**Workflow obligatoriu:**
+1. Generez maxim **5 pagini noi** pe rând (frontend + endpoint backend dacă necesar)
+2. Imediat după a 5-a pagină → **snapshot auto**: backup VISION_MANIFEST + PRD în `/app/memory/vision_backups/` (rotire 50)
+3. La final batch → instrucțiune push GitHub afișată la utilizator („Save to Github" din UI Emergent)
+4. Continui cu următoarele 5 pagini după confirmare
+
+---
+
+#### B) PAGINI/MODULE NOI — V5.3 ROADMAP COMPLET
+
+##### B.1) **PAGINI LIPSĂ ENUMERATE EXPLICIT** (minimum viable content)
+
+**Lista (în ordine de impact):**
+1. ✅ `/settings/defaults` — DEJA implementat V5.2
+2. 🔴 `/projects-database` — DB proiecte cu coloane (nr proiect, beneficiar, adresă, dată, status, avize, plan)
+3. 🔴 `/marketplace` — **Motor căutare lucrări** (vezi C.1)
+4. 🔴 `/marketplace/seap` — **Listare lucrări SEAP** parteneri (vezi C.2)
+5. 🔴 `/marketplace/agents` — **Listare lucrări pentru agenți** (vezi C.3)
+6. 🔴 `/charity` — **Redirectare profit societate către cauze caritabile** (vezi C.4)
+7. 🔴 `/inbox` — **Inbox aplicație/mail intern** pentru aplicații lucrări acceptate (vezi C.1)
+8. 🔴 `/notifications` — Notification center in-app (badge sus)
+9. 🔴 `/audit-trail` — Audit complet (cine, ce, când)
+10. 🔴 `/calendar` — Planificare (probe presiune, recepții, ISC)
+11. 🔴 `/verifier` — Interfață dedicată role „verifier"
+12. 🔴 `/team` — Multi-user workspace cu rolale
+13. 🔴 `/version-history/:doc_id` — Document version control
+14. 🔴 `/cost-tracking` — Cost per fază (estimare vs efectiv)
+15. 🔴 `/workflow-approvals` — Aprobări semnale (proiectant → VGD → director)
+
+##### B.2) **FUNCȚII INTELIGENTE PE TOATE INDUSTRIILE**
+
+**„Trimitere selecții documentații către destinatari"** — extensie a butoanelor V5.2 inline:
+- Pe **toate paginile industrii** (Gaze + Electrică + Apă + Civile + Telecom + Fotovoltaice + Construcții + Feroviar)
+- Acțiune: select multiple doc-uri (checkbox-uri) → click „Trimite selecția" → modal recipienți (preluați din `/user/defaults` per categorie) → trimite email cu attach-uri
+- Backend: extensie `POST /api/project/send-selection` cu `doc_ids: List[str]` + `recipients: List[str]`
+
+---
+
+#### C) MARKETPLACE INTERN — MOTOARE NOI (CERINȚE NOI MAJORE)
+
+##### C.1) **MOTOR CĂUTARE LUCRĂRI ÎN SOCIETĂȚI AFILIATE** (cu migrare inteligentă date după acceptare)
+
+**Concept:**
+- Societățile afiliate platformei (gaze, electrică, etc.) **publică lucrări disponibile** pe care le caută proiectanți
+- Proiectanții pot **căuta + aplica** la aceste lucrări direct din platformă
+- La acceptare aplicație: **migrare automată** a datelor lucrării către datele societății aplicante (pre-populare proiect)
+- **Inbox aplicație/mail intern** (`/inbox`) pentru notificări de acceptare/respingere
+
+**Backend nou:**
+- Collection `marketplace_jobs`: `{job_id, posted_by_company_id, industry, subdomain, title, description, location, deadline, budget_range, required_atestate, status: 'open'|'closed'|'awarded', applications_count}`
+- Collection `job_applications`: `{app_id, job_id, applicant_user_id, cv_text, proposed_price, message, status: 'pending'|'accepted'|'rejected', created_at}`
+- Endpoint-uri:
+  * `GET /api/marketplace/jobs?industry=&subdomain=&q=` — căutare + filtru
+  * `POST /api/marketplace/jobs` — publicare lucrare (societate)
+  * `POST /api/marketplace/jobs/{job_id}/apply` — aplicare
+  * `PUT /api/marketplace/applications/{app_id}/accept` — acceptare + **trigger migrare automată** către un proiect nou pre-populat cu datele lucrării
+  * `GET /api/inbox` — mesaje intern (notificări aplicații acceptate/respinse)
+
+**Frontend:**
+- `/marketplace` — search bar + filtre + listă cards (titlu, locație, buget, deadline, „Aplică")
+- `/marketplace/jobs/:job_id` — detaliu + butoane „Aplică" / „Trimite ofertă"
+- `/inbox` — mesaje (acceptare/respingere/notificări) + buton „Importă în proiect" la acceptare
+
+##### C.2) **MOTOR LISTARE LUCRĂRI TIP SEAP** (parteneri publici)
+
+**Concept:**
+- Platforma agregă lucrări publice (achiziții publice tip SEAP — Sistem Electronic Achiziții Publice)
+- Parteneri (municipalități, OSD-uri, organe centrale) postează lucrări
+- Aplicare internă (fără ieșire către SEAP oficial — relație directă pe platformă)
+
+**Backend:**
+- Collection `seap_jobs`: `{seap_id, partner_org_id, partner_type: 'primarie'|'osd'|'isc'|'minister'|'jud_council', cpv_code, title, description, budget_eur, deadline_apply, deadline_complete, criteria, status}`
+- Endpoint-uri:
+  * `GET /api/marketplace/seap?cpv=&partner_type=&q=` — listă SEAP cu filtre
+  * `POST /api/marketplace/seap/{seap_id}/apply` — aplicare internă (fără export către SEAP real)
+- Listare publică (autenticare opțională) pe `/marketplace/seap`
+
+**Frontend:**
+- `/marketplace/seap` — tabel cu coloane (CPV, partener, buget, deadline) + buton „Aplică intern"
+
+##### C.3) **MOTOR LISTARE LUCRĂRI PENTRU AGENȚI** (societăți, angajați, sponsori, utilități publice)
+
+**Concept:**
+- Agenții (entități afiliate sau independente) pot aplica la lucrări dedicate lor
+- 4 tipuri de agenți: **societăți**, **angajați**, **sponsori**, **utilități publice**
+- Fiecare agent are profil + portofoliu vizibil în platformă
+
+**Backend:**
+- Collection `agents`: `{agent_id, type, name, email, contact, portfolio_url, badges, verified: bool}`
+- Collection `agent_jobs`: `{job_id, agent_type_required, title, description, compensation_model: 'fixed'|'commission'|'sponsorship', amount, deadline, status}`
+- Endpoint-uri:
+  * `GET /api/marketplace/agents/jobs?agent_type=&q=`
+  * `POST /api/marketplace/agents/jobs/{job_id}/apply`
+  * `GET /api/agents/me` + `PUT /api/agents/me` — profil agent
+
+**Frontend:**
+- `/marketplace/agents` — secțiuni separate pentru cele 4 tipuri agenți + filtre + listă
+
+##### C.4) **REDIRECTARE PROFIT SOCIETĂȚI CĂTRE CAUZE CARITABILE**
+
+**Concept:**
+- Societățile pot opta ca un % din profit/abonament să meargă la cauze caritabile
+- Listă cauze înregistrate cu logo, descriere, % alocat default, total strâns
+
+**Backend:**
+- Collection `charities`: `{charity_id, name, logo_url, description, iban, cui, total_received_eur, active: bool}`
+- Collection `donations`: `{donation_id, company_user_id, charity_id, amount_eur, percentage_of_profit, period, status: 'pledged'|'paid'}`
+- Endpoint-uri:
+  * `GET /api/charity/causes` — listă
+  * `POST /api/charity/pledge` — angajare donație periodică
+  * `GET /api/charity/my-donations` — istoric utilizator
+  * `POST /api/charity/causes` (admin) — adăugare cauză nouă
+
+**Frontend:**
+- `/charity` — landing public cu cauze + buton „Susține" + dashboard intern „Donațiile mele"
+- Integrare în profil firmă: slider „X% din profit lunar la cauza Y"
+
+---
+
+#### D) PRIORITIZARE V5.3 (planning realist 50-200 credite în funcție de plan user)
+
+**Faza Quick win (P0, ~20 credite):**
+1. `/projects-database` (lipsă esențială din viziune)
+2. `/marketplace` listă + detaliu (engine A simplu)
+3. `/inbox` (notificări aplicații)
+4. **Autosave script** — funcție shell `auto_save_5pages.sh` care snapshot la fiecare 5 pagini noi
+
+**Faza Marketplace complet (P1, ~60 credite):**
+5. `/marketplace/seap` (engine B)
+6. `/marketplace/agents` (engine C, 4 tipuri)
+7. `/charity` (engine D)
+8. Backend: 3 noi collections + ~12 endpoint-uri noi
+
+**Faza extensii (P2, ~80 credite):**
+9. Funcție „Trimite selecția" pe toate paginile industrii (uniformizat)
+10. Audit trail + Notification center + Calendar + Verifier
+11. Multi-user workspace + Cost tracking + Version control
+
+---
+
+#### E) HANDOFF CROSS-CONT — DATE PENTRU IMPORT ÎN CONT NOU EMERGENT
+
+**Repo public:** `https://github.com/dragosserban95/Energy-Project-Design` branch `main`
+**Email proprietar:** `dragosserban95@gmail.com` / parolă: `Test12345` (auto plan=developer la prim login)
+**Versiune curentă:** 5.2 (backend) — V5.3 în plan
+**Live URL existent:** `https://design-energy.emergent.host` (legat de alt cont)
+**Preview dev:** Auto-generat de Emergent în noul cont
+
+**Pași import în cont nou (4 click-uri):**
+1. Login cont nou Emergent → **Import GitHub** → URL `https://github.com/dragosserban95/Energy-Project-Design` branch `main`
+2. În chat: „**Citește HANDOFF_FOR_NEXT_EMERGENT.md și VISION_MANIFEST.md (v1.12.0). Continuă V5.3 starting from /projects-database.**"
+3. Agentul cere cheie LLM → folosește `emergent_integrations_manager` (Universal Key auto-configurat)
+4. Restart supervisor + start work
+
+**Sync înapoi pe contul vechi (după update major):**
+- Push GitHub din cont nou → Login cont vechi cu deploy → Pull → Re-deploy GRATIS (păstrează URL `design-energy.emergent.host`)
+

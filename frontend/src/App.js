@@ -37,6 +37,12 @@ import GasFluxComplet from './pages/GasFluxComplet';
 import IndustriiGaze from './pages/IndustriiGaze';
 import Produse from './pages/Produse';
 import SettingsDefaults from './pages/SettingsDefaults';
+// V5.3 — Marketplace + Inbox + Charity + Projects DB
+import ProjectsDatabase from './pages/ProjectsDatabase';
+import Marketplace from './pages/Marketplace';
+import MarketplaceJobDetail from './pages/MarketplaceJobDetail';
+import InboxPage from './pages/InboxPage';
+import Charity from './pages/Charity';
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -74,6 +80,12 @@ function AppRouter() {
       <Route path="/industrii/gaze/:subdomain" element={<ProtectedRoute><GasSubdomain /></ProtectedRoute>} />
       <Route path="/produse" element={<ProtectedRoute><Produse /></ProtectedRoute>} />
       <Route path="/settings/defaults" element={<ProtectedRoute><SettingsDefaults /></ProtectedRoute>} />
+      {/* V5.3 — Marketplace + Inbox + Charity + Projects DB */}
+      <Route path="/projects-database" element={<ProtectedRoute><ProjectsDatabase /></ProtectedRoute>} />
+      <Route path="/marketplace" element={<ProtectedRoute><Marketplace /></ProtectedRoute>} />
+      <Route path="/marketplace/jobs/:job_id" element={<ProtectedRoute><MarketplaceJobDetail /></ProtectedRoute>} />
+      <Route path="/inbox" element={<ProtectedRoute><InboxPage /></ProtectedRoute>} />
+      <Route path="/charity" element={<ProtectedRoute><Charity /></ProtectedRoute>} />
       {/* Backward-compat: vechea rută /gaze/bransamente redirectează la noua structură */}
       <Route path="/gaze/bransamente" element={<Navigate to="/industrii/gaze/bransamente" replace />} />
       <Route path="/verifica" element={<ProtectedRoute><Verification /></ProtectedRoute>} />

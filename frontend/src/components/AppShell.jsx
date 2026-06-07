@@ -8,6 +8,7 @@ import {
   Stamp, ShieldCheck, Mail, BadgeCheck, GaugeCircle, CreditCard, Settings, LogOut,
   Sparkles, Wrench, ListChecks, Flame, ChevronRight, ChevronDown, FolderKanban, Github,
   Factory, Workflow, Network, FileSearch, RefreshCcw, Route, Menu, X, Package,
+  Database, Briefcase, Inbox, Heart, Bell,
 } from 'lucide-react';
 
 /**
@@ -55,6 +56,7 @@ const SECTIONS = [
     title: 'Documentație',
     items: [
       { to: '/produse',     label: 'Produse & Portfolio', icon: Package,     tid: 'nav-produse' },
+      { to: '/projects-database', label: 'Bază date proiecte', icon: Database, tid: 'nav-projects-db' },
       { to: '/templates',   label: 'Șabloane',            icon: FileText,    tid: 'nav-templates' },
       { to: '/documents',   label: 'Documente',           icon: FileCheck2,  tid: 'nav-documents' },
       { to: '/stamps',      label: 'Ștampile',            icon: Stamp,       tid: 'nav-stamps' },
@@ -66,9 +68,17 @@ const SECTIONS = [
     title: 'Comunicare & Control',
     items: [
       { to: '/email',    label: 'Email-uri',            icon: Mail,         tid: 'nav-email' },
+      { to: '/inbox',    label: 'Inbox aplicație',      icon: Inbox,        tid: 'nav-inbox' },
       { to: '/verifica', label: 'Verifică documentație', icon: GaugeCircle, tid: 'nav-verifica' },
       { to: '/ai',       label: 'AI Assistant',         icon: Sparkles,     tid: 'nav-ai' },
       { to: '/audit',    label: 'Audit interfață',      icon: ListChecks,   tid: 'nav-audit' },
+    ],
+  },
+  {
+    title: 'Marketplace ★ V5.3',
+    items: [
+      { to: '/marketplace', label: 'Lucrări afiliați',  icon: Briefcase,    tid: 'nav-marketplace' },
+      { to: '/charity',     label: 'Caritate & impact', icon: Heart,        tid: 'nav-charity' },
     ],
   },
   {
